@@ -4,10 +4,15 @@
 
 **Built with:** SQL Server (staging + star schema), Python (logistic regression PD model, test AUC 0.874), Power BI (PBIP, 87 DAX measures, what-if parameter, phone layout).
 
-![Executive Overview](docs/images/01_executive_overview.jpg)
+### [View the live interactive report](https://app.powerbi.com/view?r=eyJrIjoiYzI5ZjY1NzgtMGVkOS00NmNlLThmNTEtZWRmZTZkYzJmZjY2IiwidCI6ImY0MzFkYTgxLWIyYmQtNGRiNC1iNjk3LTNhOTUzYzA5MDk0NSJ9)
+
+Click the screenshot to open the live report in your browser (no sign-in needed).
+
+[![Executive Overview: click to open the live report](docs/images/01_executive_overview.jpg)](https://app.powerbi.com/view?r=eyJrIjoiYzI5ZjY1NzgtMGVkOS00NmNlLThmNTEtZWRmZTZkYzJmZjY2IiwidCI6ImY0MzFkYTgxLWIyYmQtNGRiNC1iNjk3LTNhOTUzYzA5MDk0NSJ9)
 
 | Get it | Where |
 |---|---|
+| Live report | [View the live interactive report](https://app.powerbi.com/view?r=eyJrIjoiYzI5ZjY1NzgtMGVkOS00NmNlLThmNTEtZWRmZTZkYzJmZjY2IiwidCI6ImY0MzFkYTgxLWIyYmQtNGRiNC1iNjk3LTNhOTUzYzA5MDk0NSJ9) (Power BI, publish to web) |
 | Power BI file | [`powerbi/p01_credit_risk.pbix`](powerbi/p01_credit_risk.pbix): download and open in Power BI Desktop (free). The data is imported, so it works offline |
 | Power BI source (readable, diff-able) | [`powerbi/p01_credit_risk.Report`](powerbi/p01_credit_risk.Report) (PBIR) and [`powerbi/p01_credit_risk.SemanticModel`](powerbi/p01_credit_risk.SemanticModel) (TMDL) |
 | Data | [`data/`](data): the original Excel file plus a data dictionary |
@@ -221,7 +226,7 @@ docs/
 6. Open `powerbi/p01_credit_risk.pbip` in Power BI Desktop and click **Refresh**.
 7. Optional: run `sql/04_business_questions.sql` to see every answer in SQL.
 
-**Publish to web:** a public "Publish to web" link needs a Power BI work or school account with that feature enabled by the tenant admin. Until then, the `.pbix` in this repo is the shareable version.
+**Live report:** the report is published to the web and anyone can open it here: [View the live interactive report](https://app.powerbi.com/view?r=eyJrIjoiYzI5ZjY1NzgtMGVkOS00NmNlLThmNTEtZWRmZTZkYzJmZjY2IiwidCI6ImY0MzFkYTgxLWIyYmQtNGRiNC1iNjk3LTNhOTUzYzA5MDk0NSJ9). The `.pbix` in this repo is the offline version.
 
 ## 12. Credits
 
