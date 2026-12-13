@@ -1,0 +1,65 @@
+table model_scores
+	lineageTag: 85269de4-7dcc-4eb7-abea-ec0f81222adb
+
+	column 'Client ID'
+		dataType: string
+		isHidden
+		lineageTag: 4996931c-ca4c-4c0e-90c2-33d1ae560e96
+		summarizeBy: none
+		sourceColumn: Client ID
+
+		annotation SummarizationSetBy = User
+
+	/// Probability of default from python/credit_scoring.py (logistic regression).
+	column 'PD Score'
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 354cbba8-0925-481b-beda-fb00eea53f38
+		summarizeBy: none
+		sourceColumn: PD Score
+
+		annotation SummarizationSetBy = User
+
+	/// 1 = lowest predicted risk, 10 = highest. Equal sized groups.
+	column 'Risk Decile'
+		dataType: int64
+		formatString: 0
+		lineageTag: 3fa74d25-cce8-45f7-9513-d4299ca6e633
+		summarizeBy: none
+		sourceColumn: Risk Decile
+
+		annotation SummarizationSetBy = User
+
+	column 'Risk Decile Label'
+		dataType: string
+		lineageTag: 120808cd-17e9-48ee-8453-bed46ea00d47
+		summarizeBy: none
+		sourceColumn: Risk Decile Label
+		sortByColumn: 'Risk Decile'
+
+		annotation SummarizationSetBy = User
+
+	/// train or test (70/30 split).
+	column 'Model Set'
+		dataType: string
+		lineageTag: 3ffbf89f-833d-4ab7-803f-c3150c4793b9
+		summarizeBy: none
+		sourceColumn: Model Set
+
+		annotation SummarizationSetBy = User
+
+	partition model_scores = m
+		mode: import
+		source =
+				let
+					Source = Sql.Database(SqlServer, SqlDatabase),
+					scores = Source{[Schema = "p01", Item = "model_scores"]}[Data],
+					Typed = Table.TransformColumnTypes(scores, {
+						{"client_id", type text}, {"pd_score", type number}, {"risk_decile", Int64.Type}}),
+					AddLabel = Table.AddColumn(Typed, "risk_decile_label", each "D" & Text.PadStart(Text.From([risk_decile]), 2, "0"), type text),
+					Renamed = Table.RenameColumns(AddLabel, {
+						{"client_id", "Client ID"}, {"pd_score", "PD Score"}, {"risk_decile", "Risk Decile"},
+						{"risk_decile_label", "Risk Decile Label"}, {"model_set", "Model Set"}})
+				in
+					Renamed
+

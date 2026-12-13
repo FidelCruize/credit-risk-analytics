@@ -1,0 +1,95 @@
+table dim_loan_product
+	lineageTag: cbad9498-0551-441d-b982-11ad601a3b1d
+
+	column 'Loan Product Key'
+		dataType: int64
+		isHidden
+		lineageTag: b620a1e0-6862-475a-9236-e0e5755f8659
+		summarizeBy: none
+		sourceColumn: Loan Product Key
+
+		annotation SummarizationSetBy = User
+
+	column 'Loan Intent'
+		dataType: string
+		lineageTag: ffb2a00f-e9f9-48c8-bf84-82c2a878f974
+		summarizeBy: none
+		sourceColumn: Loan Intent
+
+		annotation SummarizationSetBy = User
+
+	/// Bank's own risk grade, A (safest) to G.
+	column 'Loan Grade'
+		dataType: string
+		lineageTag: 4ad6d9db-00a2-4dbb-bb4f-c9565fd63fe8
+		summarizeBy: none
+		sourceColumn: Loan Grade
+		sortByColumn: 'Grade Sort'
+
+		annotation SummarizationSetBy = User
+
+	column 'Grade Sort'
+		dataType: int64
+		isHidden
+		lineageTag: f9d6067a-b0dd-422c-bc11-cfdfae374163
+		summarizeBy: none
+		sourceColumn: Grade Sort
+
+		annotation SummarizationSetBy = User
+
+	column 'Grade Tier'
+		dataType: string
+		lineageTag: a10ba551-a5c6-45c8-a5c7-da022d8e9358
+		summarizeBy: none
+		sourceColumn: Grade Tier
+		sortByColumn: 'Grade Tier Sort'
+
+		annotation SummarizationSetBy = User
+
+	column 'Grade Tier Sort'
+		dataType: int64
+		isHidden
+		lineageTag: dea3a3e7-c387-440b-b420-7460763a7e63
+		summarizeBy: none
+		sourceColumn: Grade Tier Sort
+
+		annotation SummarizationSetBy = User
+
+	column 'Loan Term Months'
+		dataType: int64
+		isHidden
+		lineageTag: 1a6af4d2-8291-4b65-8a1f-a81489292922
+		summarizeBy: none
+		sourceColumn: Loan Term Months
+
+		annotation SummarizationSetBy = User
+
+	column 'Loan Term'
+		dataType: string
+		lineageTag: 8b9c4de5-0025-477a-9f58-ce6ae7013328
+		summarizeBy: none
+		sourceColumn: Loan Term
+		sortByColumn: 'Loan Term Months'
+
+		annotation SummarizationSetBy = User
+
+	partition dim_loan_product = m
+		mode: import
+		source =
+				let
+					Source = Sql.Database(SqlServer, SqlDatabase),
+					dim = Source{[Schema = "p01", Item = "dim_loan_product"]}[Data],
+					AddTierSort = Table.AddColumn(dim, "grade_tier_sort", each
+						if [loan_grade] = "A" or [loan_grade] = "B" then 1
+						else if [loan_grade] = "C" then 2
+						else if [loan_grade] = "D" or [loan_grade] = "E" then 3 else 4, Int64.Type),
+					Typed = Table.TransformColumnTypes(AddTierSort, {
+						{"loan_product_key", Int64.Type}, {"loan_grade_sort", Int64.Type}, {"loan_term_months", Int64.Type}}),
+					Renamed = Table.RenameColumns(Typed, {
+						{"loan_product_key", "Loan Product Key"}, {"loan_intent", "Loan Intent"},
+						{"loan_grade", "Loan Grade"}, {"loan_grade_sort", "Grade Sort"}, {"grade_tier", "Grade Tier"},
+						{"grade_tier_sort", "Grade Tier Sort"}, {"loan_term_months", "Loan Term Months"},
+						{"loan_term_label", "Loan Term"}})
+				in
+					Renamed
+

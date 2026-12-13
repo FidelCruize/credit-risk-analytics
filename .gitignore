@@ -1,0 +1,25 @@
+# Raw dataset stays local (download link in README)
+data/raw/*
+!data/raw/.gitkeep
+
+# Power BI local cache, user settings and binary file (it embeds the data)
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+*.pbix
+
+# Local backups made while editing the report
+powerbi_backups/
+
+# Third-party challenge documents (not ours to redistribute)
+docs/source/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# OS and Office temp files
+~$*
+.DS_Store
+Thumbs.db

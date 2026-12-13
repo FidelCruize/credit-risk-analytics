@@ -1,0 +1,12 @@
+/// SQL Server name. Change here (Transform data > Manage parameters) to point the model at another server.
+expression SqlServer = "localhost" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: a2ce11b9-60e1-4321-afba-8b12611ddd9e
+
+	annotation PBI_ResultType = Text
+
+/// Database that holds the p01 schema.
+expression SqlDatabase = "PortfolioDB" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: d7b5492e-69fc-4eb0-ba22-3a28a38c7bb0
+
+	annotation PBI_ResultType = Text
+

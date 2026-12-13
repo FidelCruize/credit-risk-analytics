@@ -1,0 +1,73 @@
+table dim_geography
+	lineageTag: 35f3130f-9d5a-4a02-b24e-97e606c62142
+
+	column 'Geography Key'
+		dataType: int64
+		isHidden
+		lineageTag: cf6fcf9e-4e82-4839-a401-b78ba341359e
+		summarizeBy: none
+		sourceColumn: Geography Key
+
+		annotation SummarizationSetBy = User
+
+	column Country
+		dataType: string
+		lineageTag: 7e1569f3-4005-4853-8ec2-e195d87a92f1
+		dataCategory: Country
+		summarizeBy: none
+		sourceColumn: Country
+
+		annotation SummarizationSetBy = User
+
+	column State
+		dataType: string
+		lineageTag: 4ca16466-8921-4507-8671-dec04af85d7c
+		dataCategory: StateOrProvince
+		summarizeBy: none
+		sourceColumn: State
+
+		annotation SummarizationSetBy = User
+
+	column City
+		dataType: string
+		lineageTag: bcb35225-d570-4638-83b0-210f300c6cac
+		dataCategory: City
+		summarizeBy: none
+		sourceColumn: City
+
+		annotation SummarizationSetBy = User
+
+	column Latitude
+		dataType: double
+		isHidden
+		lineageTag: 68eedae0-f310-4594-af20-5795d0cde9e9
+		dataCategory: Latitude
+		summarizeBy: none
+		sourceColumn: Latitude
+
+		annotation SummarizationSetBy = User
+
+	column Longitude
+		dataType: double
+		isHidden
+		lineageTag: 49b8fcc5-be51-4ade-8e85-91b31a250536
+		dataCategory: Longitude
+		summarizeBy: none
+		sourceColumn: Longitude
+
+		annotation SummarizationSetBy = User
+
+	partition dim_geography = m
+		mode: import
+		source =
+				let
+					Source = Sql.Database(SqlServer, SqlDatabase),
+					dim = Source{[Schema = "p01", Item = "dim_geography"]}[Data],
+					Typed = Table.TransformColumnTypes(dim, {
+						{"geography_key", Int64.Type}, {"city_latitude", type number}, {"city_longitude", type number}}),
+					Renamed = Table.RenameColumns(Typed, {
+						{"geography_key", "Geography Key"}, {"country", "Country"}, {"state", "State"},
+						{"city", "City"}, {"city_latitude", "Latitude"}, {"city_longitude", "Longitude"}})
+				in
+					Renamed
+

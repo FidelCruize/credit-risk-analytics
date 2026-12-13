@@ -1,0 +1,28 @@
+table 'Approval Cut-off'
+	lineageTag: 78a77b77-b235-40c9-98bd-518c3168d282
+
+	/// What-if parameter: the highest PD the bank is willing to approve.
+	measure 'Approval Cut-off Value' = SELECTEDVALUE ( 'Approval Cut-off'[Approval Cut-off], 0.5 )
+		formatString: 0%
+		lineageTag: 1886cdd6-05b1-41ad-989b-7616b2fc2471
+
+	column 'Approval Cut-off'
+		dataType: double
+		formatString: 0%
+		lineageTag: b8775259-4a17-4b97-9f91-c269ca9a9126
+		summarizeBy: none
+		sourceColumn: [Value]
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+		annotation SummarizationSetBy = User
+
+	partition 'Approval Cut-off' = calculated
+		mode: import
+		source = SELECTCOLUMNS ( GENERATESERIES ( 0, 100, 1 ), "Value", [Value] / 100 )
+
+	annotation PBI_Id = approval_cutoff_parameter
+

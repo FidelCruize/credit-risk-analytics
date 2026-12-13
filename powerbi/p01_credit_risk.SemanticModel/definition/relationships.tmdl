@@ -1,0 +1,16 @@
+relationship fact_borrower
+	fromColumn: fact_loan.'Borrower Key'
+	toColumn: dim_borrower.'Borrower Key'
+
+relationship fact_geography
+	fromColumn: fact_loan.'Geography Key'
+	toColumn: dim_geography.'Geography Key'
+
+relationship fact_loan_product
+	fromColumn: fact_loan.'Loan Product Key'
+	toColumn: dim_loan_product.'Loan Product Key'
+
+relationship fact_model_scores
+	fromColumn: fact_loan.'Loan ID'
+	toColumn: model_scores.'Client ID'
+

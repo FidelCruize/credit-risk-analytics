@@ -1,0 +1,269 @@
+table fact_loan
+	lineageTag: d64be2b0-926c-4ffe-80fc-b3e84ba79524
+
+	column 'Borrower Key'
+		dataType: int64
+		isHidden
+		lineageTag: c38608a1-19ce-4a63-8d2a-d15482d02f89
+		summarizeBy: none
+		sourceColumn: Borrower Key
+
+		annotation SummarizationSetBy = User
+
+	column 'Geography Key'
+		dataType: int64
+		isHidden
+		lineageTag: c9c1a942-a5f6-40de-a8e1-5d2afae4c52a
+		summarizeBy: none
+		sourceColumn: Geography Key
+
+		annotation SummarizationSetBy = User
+
+	column 'Loan Product Key'
+		dataType: int64
+		isHidden
+		lineageTag: 3172af13-123f-47a1-bdc5-2df8ddf9eb7e
+		summarizeBy: none
+		sourceColumn: Loan Product Key
+
+		annotation SummarizationSetBy = User
+
+	/// Degenerate key: the client ID (one loan per client). Joins to model_scores.
+	column 'Loan ID'
+		dataType: string
+		isHidden
+		lineageTag: 5938bde7-9aca-42a0-b224-781cec311ee8
+		summarizeBy: none
+		sourceColumn: Loan ID
+
+		annotation SummarizationSetBy = User
+
+	/// Original loan amount.
+	column 'Loan Amount'
+		dataType: double
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: 41758c8e-8220-4479-8cff-cd2e84b5122f
+		summarizeBy: none
+		sourceColumn: Loan Amount
+
+		annotation SummarizationSetBy = User
+
+	/// Interest rate as a fraction (0.115 = 11.5%). Blank for 3,116 loans.
+	column 'Interest Rate'
+		dataType: double
+		formatString: 0.00%
+		lineageTag: 337758d6-090f-45bb-afc5-de669d279768
+		summarizeBy: none
+		sourceColumn: Interest Rate
+
+		annotation SummarizationSetBy = User
+
+	/// Borrower annual income.
+	column Income
+		dataType: double
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: 117652d2-ae37-4b0c-a12f-309b6e6b1e71
+		summarizeBy: none
+		sourceColumn: Income
+
+		annotation SummarizationSetBy = User
+
+	/// Loan amount / income. The trusted ratio (rule R7).
+	column 'Loan to Income'
+		dataType: double
+		formatString: 0.0%
+		lineageTag: c4d37dc6-1dac-4e0f-8c91-4981df326cdd
+		summarizeBy: none
+		sourceColumn: Loan to Income
+
+		annotation SummarizationSetBy = User
+
+	/// SIMULATED in the source data. Label any finding as simulated.
+	column 'Debt to Income'
+		dataType: double
+		formatString: 0.0%
+		lineageTag: f4fa9211-e7f8-49d9-bcd2-9ec59906abf1
+		summarizeBy: none
+		sourceColumn: Debt to Income
+
+		annotation SummarizationSetBy = User
+
+	column 'Past Delinquencies'
+		dataType: int64
+		formatString: 0
+		lineageTag: 9cedb008-b185-48f9-b5bf-4f0f1f458262
+		summarizeBy: none
+		sourceColumn: Past Delinquencies
+
+		annotation SummarizationSetBy = User
+
+	/// 1 = defaulted, 0 = repaid / current.
+	column 'Is Default'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c621e436-5546-410e-8170-80b5e1c1149a
+		summarizeBy: none
+		sourceColumn: Is Default
+
+		annotation SummarizationSetBy = User
+
+	/// Loan amount when the loan defaulted, else 0.
+	column 'Defaulted Amount'
+		dataType: double
+		isHidden
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: 63659cbb-a74a-4f5e-bc3b-aab4ec598a87
+		summarizeBy: none
+		sourceColumn: Defaulted Amount
+
+		annotation SummarizationSetBy = User
+
+	/// Defaulted or Repaid. Text version of Is Default for Key Influencers.
+	column 'Loan Outcome'
+		dataType: string
+		lineageTag: bbbfe38d-ce02-4940-888a-ddfa4f3e72fa
+		summarizeBy: none
+		sourceColumn: Loan Outcome
+
+		annotation SummarizationSetBy = User
+
+	column 'Loan Amount Band'
+		dataType: string
+		lineageTag: 26f079f1-e65a-44d6-8247-3f05c334de29
+		summarizeBy: none
+		sourceColumn: Loan Amount Band
+		sortByColumn: 'Loan Amount Band Sort'
+
+		annotation SummarizationSetBy = User
+
+	column 'Loan Amount Band Sort'
+		dataType: int64
+		isHidden
+		lineageTag: 0fc7a704-b288-414e-abe4-21b1ca5fb1fb
+		summarizeBy: none
+		sourceColumn: Loan Amount Band Sort
+
+		annotation SummarizationSetBy = User
+
+	column 'Interest Rate Band'
+		dataType: string
+		lineageTag: 3a432581-b920-46a0-bfbf-6788b80e3645
+		summarizeBy: none
+		sourceColumn: Interest Rate Band
+		sortByColumn: 'Interest Rate Band Sort'
+
+		annotation SummarizationSetBy = User
+
+	column 'Interest Rate Band Sort'
+		dataType: int64
+		isHidden
+		lineageTag: 2bb6d721-17fd-4fd2-a7d6-d5f250afaee1
+		summarizeBy: none
+		sourceColumn: Interest Rate Band Sort
+
+		annotation SummarizationSetBy = User
+
+	/// Loan-to-income band.
+	column 'LTI Band'
+		dataType: string
+		lineageTag: 115c84cd-f5e5-4c2a-9fe6-d122d409d483
+		summarizeBy: none
+		sourceColumn: LTI Band
+		sortByColumn: 'LTI Band Sort'
+
+		annotation SummarizationSetBy = User
+
+	column 'LTI Band Sort'
+		dataType: int64
+		isHidden
+		lineageTag: 35478688-0a96-46f0-8f08-e4ca72045b4f
+		summarizeBy: none
+		sourceColumn: LTI Band Sort
+
+		annotation SummarizationSetBy = User
+
+	/// Debt-to-income band (SIMULATED data).
+	column 'DTI Band'
+		dataType: string
+		lineageTag: 8f33e5c6-84c8-4ff0-bb2e-8da7f47d0c47
+		summarizeBy: none
+		sourceColumn: DTI Band
+		sortByColumn: 'DTI Band Sort'
+
+		annotation SummarizationSetBy = User
+
+	column 'DTI Band Sort'
+		dataType: int64
+		isHidden
+		lineageTag: 9b43e491-d0cd-4b50-b87e-8cd05c829ff0
+		summarizeBy: none
+		sourceColumn: DTI Band Sort
+
+		annotation SummarizationSetBy = User
+
+	/// 0 = clean row, 1 = at least one data quality flag.
+	column 'DQ Flag'
+		dataType: int64
+		isHidden
+		lineageTag: 402f0e39-0d9e-4329-bd83-785a3d37df9d
+		summarizeBy: none
+		sourceColumn: DQ Flag
+
+		annotation SummarizationSetBy = User
+
+	column 'Rate Missing Flag'
+		dataType: int64
+		isHidden
+		lineageTag: 2a9e6185-36b5-4f16-80b6-5b09f9b477ec
+		summarizeBy: none
+		sourceColumn: Rate Missing Flag
+
+		annotation SummarizationSetBy = User
+
+	partition fact_loan = m
+		mode: import
+		source =
+				let
+					Source = Sql.Database(SqlServer, SqlDatabase),
+					fact = Source{[Schema = "p01", Item = "fact_loan"]}[Data],
+					KeepColumns = Table.SelectColumns(fact, {
+						"borrower_key", "geography_key", "loan_product_key", "loan_id",
+						"loan_amount", "loan_int_rate", "person_income", "loan_to_income_ratio",
+						"debt_to_income_ratio", "past_delinquencies", "is_default", "defaulted_amount",
+						"loan_amount_band", "loan_amount_band_sort", "int_rate_band", "int_rate_band_sort",
+						"lti_band", "dti_band", "dq_flag", "flag_int_rate_missing"}),
+					RateAsFraction = Table.TransformColumns(KeepColumns, {{"loan_int_rate", each if _ = null then null else _ / 100, type number}}),
+					AddLtiSort = Table.AddColumn(RateAsFraction, "lti_band_sort", each
+						if [lti_band] = "Under 10%" then 1 else if [lti_band] = "10-20%" then 2
+						else if [lti_band] = "20-30%" then 3 else if [lti_band] = "30-40%" then 4
+						else if [lti_band] = "40%+" then 5 else 99, Int64.Type),
+					AddDtiSort = Table.AddColumn(AddLtiSort, "dti_band_sort", each
+						if [dti_band] = "Under 20%" then 1 else if [dti_band] = "20-40%" then 2
+						else if [dti_band] = "40-60%" then 3 else if [dti_band] = "60-80%" then 4
+						else if [dti_band] = "80%+" then 5 else 99, Int64.Type),
+					AddOutcome = Table.AddColumn(AddDtiSort, "loan_outcome", each if [is_default] = 1 then "Defaulted" else "Repaid", type text),
+					Typed = Table.TransformColumnTypes(AddOutcome, {
+						{"borrower_key", Int64.Type}, {"geography_key", Int64.Type}, {"loan_product_key", Int64.Type},
+						{"loan_id", type text}, {"loan_amount", type number}, {"loan_int_rate", type number},
+						{"person_income", type number}, {"loan_to_income_ratio", type number},
+						{"debt_to_income_ratio", type number}, {"past_delinquencies", Int64.Type},
+						{"is_default", Int64.Type}, {"defaulted_amount", type number},
+						{"loan_amount_band_sort", Int64.Type}, {"int_rate_band_sort", Int64.Type},
+						{"dq_flag", Int64.Type}, {"flag_int_rate_missing", Int64.Type}}),
+					Renamed = Table.RenameColumns(Typed, {
+						{"borrower_key", "Borrower Key"}, {"geography_key", "Geography Key"},
+						{"loan_product_key", "Loan Product Key"}, {"loan_id", "Loan ID"},
+						{"loan_amount", "Loan Amount"}, {"loan_int_rate", "Interest Rate"},
+						{"person_income", "Income"}, {"loan_to_income_ratio", "Loan to Income"},
+						{"debt_to_income_ratio", "Debt to Income"}, {"past_delinquencies", "Past Delinquencies"},
+						{"is_default", "Is Default"}, {"defaulted_amount", "Defaulted Amount"},
+						{"loan_outcome", "Loan Outcome"},
+						{"loan_amount_band", "Loan Amount Band"}, {"loan_amount_band_sort", "Loan Amount Band Sort"},
+						{"int_rate_band", "Interest Rate Band"}, {"int_rate_band_sort", "Interest Rate Band Sort"},
+						{"lti_band", "LTI Band"}, {"lti_band_sort", "LTI Band Sort"},
+						{"dti_band", "DTI Band"}, {"dti_band_sort", "DTI Band Sort"},
+						{"dq_flag", "DQ Flag"}, {"flag_int_rate_missing", "Rate Missing Flag"}})
+				in
+					Renamed
+

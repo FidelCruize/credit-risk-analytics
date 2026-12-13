@@ -1,0 +1,23 @@
+model Model
+	culture: en-GB
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-GB
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["SqlServer", "SqlDatabase", "fact_loan", "dim_borrower", "dim_geography", "dim_loan_product", "model_scores"]
+
+annotation PBI_ProTooling = ["MCP-PBIModeling","DevMode"]
+
+ref table fact_loan
+ref table dim_borrower
+ref table dim_geography
+ref table dim_loan_product
+ref table model_scores
+ref table 'Approval Cut-off'
+ref table _Measures
+ref table 'Chart Metric'
+
+ref cultureInfo en-GB
+

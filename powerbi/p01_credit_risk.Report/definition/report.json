@@ -1,0 +1,101 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.4.0/schema.json",
+  "themeCollection": {
+    "baseTheme": {
+      "name": "Fluent2-CY26SU09",
+      "reportVersionAtImport": {
+        "visual": "2.15.0",
+        "report": "3.4.0",
+        "page": "2.3.1"
+      },
+      "type": "SharedResources"
+    },
+    "customTheme": {
+      "name": "NovaRisk.json",
+      "reportVersionAtImport": {
+        "visual": "2.15.0",
+        "report": "3.4.0",
+        "page": "2.3.1"
+      },
+      "type": "RegisteredResources"
+    }
+  },
+  "objects": {
+    "outspacePane": [
+      {
+        "properties": {
+          "expanded": {
+            "expr": {
+              "Literal": {
+                "Value": "false"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "resourcePackages": [
+    {
+      "name": "SharedResources",
+      "type": "SharedResources",
+      "items": [
+        {
+          "name": "Fluent2-CY26SU09",
+          "path": "BaseThemes/Fluent2-CY26SU09.json",
+          "type": "BaseTheme"
+        }
+      ]
+    },
+    {
+      "name": "RegisteredResources",
+      "type": "RegisteredResources",
+      "items": [
+        {
+          "name": "icon_home_ffffff_plain.svg",
+          "path": "icon_home_ffffff_plain.svg",
+          "type": "Image"
+        },
+        {
+          "name": "icon_logo_ffffff.svg",
+          "path": "icon_logo_ffffff.svg",
+          "type": "Image"
+        },
+        {
+          "name": "icon_reset_ffffff_plain.svg",
+          "path": "icon_reset_ffffff_plain.svg",
+          "type": "Image"
+        },
+        {
+          "name": "icon_search_ffffff_plain.svg",
+          "path": "icon_search_ffffff_plain.svg",
+          "type": "Image"
+        },
+        {
+          "name": "icon_sliders_ffffff_plain.svg",
+          "path": "icon_sliders_ffffff_plain.svg",
+          "type": "Image"
+        },
+        {
+          "name": "icon_spark_ffffff_plain.svg",
+          "path": "icon_spark_ffffff_plain.svg",
+          "type": "Image"
+        },
+        {
+          "name": "NovaRisk.json",
+          "path": "NovaRisk.json",
+          "type": "CustomTheme"
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "useStylableVisualContainerHeader": true,
+    "exportDataMode": "AllowSummarized",
+    "defaultDrillFilterOtherVisuals": true,
+    "allowChangeFilterTypes": true,
+    "useEnhancedTooltips": true,
+    "useDefaultAggregateDisplayName": true
+  },
+  "linguisticSchemaSyncVersion": 2
+}

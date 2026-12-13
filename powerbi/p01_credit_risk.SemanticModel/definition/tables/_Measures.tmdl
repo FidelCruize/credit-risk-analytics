@@ -1,0 +1,683 @@
+table _Measures
+	lineageTag: 69fa1e4b-803b-4084-9dd5-312023e93959
+
+	/// Number of loans (one row per loan in fact_loan).
+	measure 'Loan Count' = COUNTROWS ( fact_loan )
+		formatString: #,0
+		displayFolder: 1 Portfolio
+		lineageTag: 64df6234-6592-4a5d-b2be-39f04ee886f0
+
+	/// Total original loan amount.
+	measure 'Total Loans' = SUM ( fact_loan[Loan Amount] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: 1 Portfolio
+		lineageTag: 3393dc89-5e99-47c4-98ef-933a9dff42b5
+
+	/// Average loan size.
+	measure 'Avg Loan Amount' = DIVIDE ( [Total Loans], [Loan Count] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: 1 Portfolio
+		lineageTag: affcc7fa-a3a7-4e89-8cc3-d6bb774d5f11
+
+	/// Average interest rate. Loans with a missing rate are ignored, not counted as zero.
+	measure 'Avg Interest Rate' = AVERAGE ( fact_loan[Interest Rate] )
+		formatString: 0.00%
+		displayFolder: 1 Portfolio
+		lineageTag: 266d235f-1260-4dd8-8082-ebd4c2fac58b
+
+	/// Average of loan amount / income per loan.
+	measure 'Avg Loan-to-Income' = AVERAGE ( fact_loan[Loan to Income] )
+		formatString: 0.0%
+		displayFolder: 1 Portfolio
+		lineageTag: 85b1d3f8-eabf-4ebc-a84e-b9db1720e438
+
+	/// Number of defaulted loans.
+	measure Defaults = SUM ( fact_loan[Is Default] )
+		formatString: #,0
+		displayFolder: 2 Risk
+		lineageTag: 591496b5-889a-4c85-a59d-5dbf71e222aa
+
+	/// Loans that did not default.
+	measure 'Repaid Loans' = [Loan Count] - [Defaults]
+		formatString: #,0
+		displayFolder: 2 Risk
+		lineageTag: f1fb0b05-cbcd-4d23-b331-e7b467a108cc
+
+	/// Defaults / loans.
+	measure 'Default Rate' = DIVIDE ( [Defaults], [Loan Count] )
+		formatString: 0.00%
+		displayFolder: 2 Risk
+		lineageTag: 556e42a7-e856-4b6c-b4f4-43e4f86a22aa
+
+	/// Original amount of defaulted loans (not the actual loss: no recovery data).
+	measure 'Defaulted Amount' = SUM ( fact_loan[Defaulted Amount] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: 2 Risk
+		lineageTag: c0a7e35f-28ce-406d-b27b-6fe57f2bed7f
+
+	/// Defaulted amount / total loan amount.
+	measure 'Defaulted Amount Share' = DIVIDE ( [Defaulted Amount], [Total Loans] )
+		formatString: 0.0%
+		displayFolder: 2 Risk
+		lineageTag: 2074ee6c-3e4e-4622-9386-d5aa1dd1faed
+
+	/// Default rate of everything selected in the slicers, ignoring the visual's own categories. Used as the benchmark line.
+	measure 'Portfolio Default Rate' = CALCULATE ( [Default Rate], ALLSELECTED () )
+		formatString: 0.00%
+		displayFolder: 2 Risk
+		lineageTag: 6e4a0d0e-b296-4bda-a1e8-ed6302e60642
+
+	/// Red when a segment defaults more than the selected portfolio, blue otherwise. Used for conditional bar colours.
+	measure 'Default Rate Color' = IF ( [Default Rate] > [Portfolio Default Rate], "#C0392B", "#1F6F8B" )
+		displayFolder: 2 Risk
+		lineageTag: 509d8f1b-a598-433a-b1ff-76eab28eab7c
+
+	/// Average predicted probability of default. RELATED reaches from each loan to its score.
+	measure 'Avg PD' = AVERAGEX ( fact_loan, RELATED ( model_scores[PD Score] ) )
+		formatString: 0.0%
+		displayFolder: 3 Model
+		lineageTag: 59b2f59e-ce8a-4517-af12-44cfced739c1
+
+	/// Sum of PD: the number of defaults the model expects.
+	measure 'Predicted Defaults' = SUMX ( fact_loan, RELATED ( model_scores[PD Score] ) )
+		formatString: #,0
+		displayFolder: 3 Model
+		lineageTag: 4ea6cb52-e899-485e-a708-da74f9a2997e
+
+	/// Loans whose PD is at or below the cut-off.
+	measure 'Approved Loans' =
+			VAR _cut = [Approval Cut-off Value]
+			RETURN
+				CALCULATE ( [Loan Count], KEEPFILTERS ( model_scores[PD Score] <= _cut ) )
+		formatString: #,0
+		displayFolder: 4 Approval Policy
+		lineageTag: 6b36fa54-4600-4324-b979-19199bf383f2
+
+	/// Approved loans / all loans.
+	measure 'Approval Rate' = DIVIDE ( [Approved Loans], [Loan Count] )
+		formatString: 0.0%
+		displayFolder: 4 Approval Policy
+		lineageTag: 2deeece4-1f61-4c00-8392-e26ca843b8a3
+
+	/// Loan amount that would still be lent.
+	measure 'Approved Volume' =
+			VAR _cut = [Approval Cut-off Value]
+			RETURN
+				CALCULATE ( [Total Loans], KEEPFILTERS ( model_scores[PD Score] <= _cut ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: 4 Approval Policy
+		lineageTag: d978e59c-a56a-4d86-9251-6558c1fcb3a7
+
+	/// Defaults that would still happen inside the approved book.
+	measure 'Defaults of Approved' =
+			VAR _cut = [Approval Cut-off Value]
+			RETURN
+				CALCULATE ( [Defaults], KEEPFILTERS ( model_scores[PD Score] <= _cut ) )
+		formatString: #,0
+		displayFolder: 4 Approval Policy
+		lineageTag: 9263b506-49e5-45e6-9da9-e9dcdd05cfce
+
+	/// Default rate of the loans that pass the cut-off.
+	measure 'Default Rate of Approved' = DIVIDE ( [Defaults of Approved], [Approved Loans] )
+		formatString: 0.00%
+		displayFolder: 4 Approval Policy
+		lineageTag: d575ece6-be17-4978-a4b7-c066e4412416
+
+	/// Defaults among loans the cut-off would decline.
+	measure 'Defaults Avoided' =
+			VAR _cut = [Approval Cut-off Value]
+			RETURN
+				CALCULATE ( [Defaults], KEEPFILTERS ( model_scores[PD Score] > _cut ) )
+		formatString: #,0
+		displayFolder: 4 Approval Policy
+		lineageTag: 28421238-280d-4658-9f84-934832f1995b
+
+	/// Share of all defaults that the cut-off would avoid.
+	measure 'Defaults Avoided %' = DIVIDE ( [Defaults Avoided], [Defaults] )
+		formatString: 0.0%
+		displayFolder: 4 Approval Policy
+		lineageTag: 93cd9a64-0702-4a02-82ed-6a888e52ffae
+
+	/// Loan amount the cut-off would decline (good and bad loans).
+	measure 'Volume Lost' =
+			VAR _cut = [Approval Cut-off Value]
+			RETURN
+				CALCULATE ( [Total Loans], KEEPFILTERS ( model_scores[PD Score] > _cut ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: 4 Approval Policy
+		lineageTag: d953c654-fc7a-46ec-900b-bc2ce70bc6c9
+
+	/// Loans that repaid but would be declined: the cost of being strict.
+	measure 'Good Loans Declined' =
+			VAR _cut = [Approval Cut-off Value]
+			RETURN
+				CALCULATE ( [Repaid Loans], KEEPFILTERS ( model_scores[PD Score] > _cut ) )
+		formatString: #,0
+		displayFolder: 4 Approval Policy
+		lineageTag: 8ebb514d-cd5f-4e10-a3b3-13ee411c39d1
+
+	/// Defaulted loan amount that the cut-off would decline.
+	measure 'Defaulted Amount Avoided' =
+			VAR _cut = [Approval Cut-off Value]
+			RETURN
+				CALCULATE ( [Defaulted Amount], KEEPFILTERS ( model_scores[PD Score] > _cut ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: 4 Approval Policy
+		lineageTag: d0e04ad7-2bba-429a-a11b-290910da5f29
+
+	/// Loans with no data quality flag.
+	measure 'Clean Rows' = CALCULATE ( [Loan Count], fact_loan[DQ Flag] = 0 )
+		formatString: #,0
+		displayFolder: 5 Data Quality
+		lineageTag: 369070ca-f2a1-4d52-9ce4-3402fb6b7271
+
+	/// Share of loans with no data quality flag.
+	measure 'Clean Row Share' = DIVIDE ( [Clean Rows], [Loan Count] )
+		formatString: 0.0%
+		displayFolder: 5 Data Quality
+		lineageTag: 78c4043b-34af-494e-8d81-4401653eaedd
+
+	/// Dynamic headline for the Executive Overview page.
+	measure 'Headline Overview' =
+			VAR _rate = [Default Rate]
+			VAR _c = CALCULATE ( [Default Rate], dim_loan_product[Loan Grade] = "C" )
+			VAR _d = CALCULATE ( [Default Rate], dim_loan_product[Loan Grade] = "D" )
+			RETURN
+				FORMAT ( [Defaults], "#,0" ) & " of " & FORMAT ( [Loan Count], "#,0" ) & " loans defaulted ("
+					& FORMAT ( _rate, "0.0%" ) & "). Risk jumps " & FORMAT ( DIVIDE ( _d, _c ), "0.0" )
+					& "x from grade C (" & FORMAT ( _c, "0.0%" ) & ") to grade D (" & FORMAT ( _d, "0.0%" ) & ")."
+		displayFolder: 6 Headlines
+		lineageTag: 998d754c-77ab-4061-bda9-e35eec8a1de2
+
+	/// Dynamic headline for the Risk Drivers page.
+	measure 'Headline Drivers' =
+			VAR _hi = CALCULATE ( [Default Rate], fact_loan[LTI Band] = "40%+" )
+			VAR _lo = CALCULATE ( [Default Rate], fact_loan[LTI Band] = "Under 10%" )
+			VAR _prior = CALCULATE ( [Default Rate], dim_borrower[Prior Default] = "Yes" )
+			VAR _noprior = CALCULATE ( [Default Rate], dim_borrower[Prior Default] = "No" )
+			RETURN
+				"Loans worth 40%+ of income default at " & FORMAT ( _hi, "0.0%" ) & " vs " & FORMAT ( _lo, "0.0%" )
+					& " under 10%. A prior default on file lifts the rate from " & FORMAT ( _noprior, "0.0%" )
+					& " to " & FORMAT ( _prior, "0.0%" ) & "."
+		displayFolder: 6 Headlines
+		lineageTag: 4707288f-1af3-4b9c-8775-903881cd4235
+
+	/// Dynamic headline for the Approval Policy page. Moves with the cut-off slider.
+	measure 'Headline Policy' =
+			VAR _cut = [Approval Cut-off Value]
+			RETURN
+				"At a " & FORMAT ( _cut, "0%" ) & " PD cut-off the bank approves " & FORMAT ( [Approval Rate], "0.0%" )
+					& " of loans, avoids " & FORMAT ( [Defaults Avoided], "#,0" ) & " defaults ("
+					& FORMAT ( [Defaults Avoided %], "0%" ) & ") and gives up " & FORMAT ( [Volume Lost], "$#,0" )
+					& " of volume. Approved book default rate: " & FORMAT ( [Default Rate of Approved], "0.0%" ) & "."
+		displayFolder: 6 Headlines
+		lineageTag: 1f308ed4-d2d5-41aa-9fc8-8c7a4c3b84c4
+
+	/// Title for the Borrower Detail drill-through page.
+	measure 'Borrower Title' =
+			IF (
+				HASONEVALUE ( dim_borrower[Client ID] ),
+				"Borrower " & VALUES ( dim_borrower[Client ID] ) & ": PD " & FORMAT ( [Avg PD], "0.0%" )
+					& ", outcome " & IF ( [Defaults] = 1, "Defaulted", "Repaid" ),
+				FORMAT ( [Loan Count], "#,0" ) & " borrowers selected: average PD " & FORMAT ( [Avg PD], "0.0%" )
+					& ", default rate " & FORMAT ( [Default Rate], "0.0%" )
+			)
+		displayFolder: 6 Headlines
+		lineageTag: 12d1dd4e-4b9d-4dc5-bfd7-20f35cd06fcc
+
+	/// Default rate of the whole book (all 32,581 loans), ignoring every filter. The benchmark for the status icons.
+	measure 'Book Default Rate' = CALCULATE ( [Default Rate], REMOVEFILTERS () )
+		formatString: 0.00%
+		displayFolder: 2 Risk
+		lineageTag: be28c640-f8db-44e0-a936-375acf90759b
+
+	/// Defaulted amount / total lent for the whole book, ignoring every filter.
+	measure 'Book Defaulted Amount Share' = CALCULATE ( [Defaulted Amount Share], REMOVEFILTERS () )
+		formatString: 0.00%
+		displayFolder: 2 Risk
+		lineageTag: 03812f46-a11f-4381-a5b2-99bf9040f229
+
+	/// Status of Default Rate: 1 good, 2 watch, 3 bad. Within 1 point of the book rate = 2 (watch). More than 1 point above = 3 (bad), more than 1 point below = 1 (good).
+	measure 'Status Default Rate' =
+			VAR _v = [Default Rate]
+			VAR _b = [Book Default Rate]
+			RETURN SWITCH ( TRUE (), ISBLANK ( _v ), BLANK (), _v > _b + 0.01, 3, _v < _b - 0.01, 1, 2 )
+		formatString: 0
+		displayFolder: 7 Icons
+		lineageTag: 15fe8395-3e7e-44ea-be36-1c34cda38c72
+
+	/// Colour for Default Rate (green good, amber watch, red bad). Used for the card value.
+	measure 'Status Color Default Rate' = SWITCH ( [Status Default Rate], 1, "#2E7D32", 2, "#B26A00", 3, "#C0392B", "#0B2545" )
+		displayFolder: 7 Icons
+		lineageTag: 6543cee5-53a8-418f-a947-43f11cf8bd09
+
+	/// Status of Avg PD: 1 good, 2 watch, 3 bad. Same rule as Default Rate: predicted PD compared with the book default rate, 1 point either side is watch.
+	measure 'Status Avg PD' =
+			VAR _v = [Avg PD]
+			VAR _b = [Book Default Rate]
+			RETURN SWITCH ( TRUE (), ISBLANK ( _v ), BLANK (), _v > _b + 0.01, 3, _v < _b - 0.01, 1, 2 )
+		formatString: 0
+		displayFolder: 7 Icons
+		lineageTag: 670760a5-5c23-4928-ac02-e7cc36373e43
+
+	/// Colour for Avg PD (green good, amber watch, red bad). Used for the card value.
+	measure 'Status Color Avg PD' = SWITCH ( [Status Avg PD], 1, "#2E7D32", 2, "#B26A00", 3, "#C0392B", "#0B2545" )
+		displayFolder: 7 Icons
+		lineageTag: dbf66ec6-8ac4-4a71-b4b9-87e559d98c06
+
+	/// Status of Defaulted Amount: 1 good, 2 watch, 3 bad. Share of the money lent that defaulted, compared with the whole book: 1 point either side is watch.
+	measure 'Status Defaulted Amount' =
+			VAR _v = [Defaulted Amount Share]
+			VAR _b = [Book Defaulted Amount Share]
+			RETURN SWITCH ( TRUE (), ISBLANK ( _v ), BLANK (), _v > _b + 0.01, 3, _v < _b - 0.01, 1, 2 )
+		formatString: 0
+		displayFolder: 7 Icons
+		lineageTag: 2d774ed6-0cb2-40ea-b8aa-771b54edc48e
+
+	/// Colour for Defaulted Amount (green good, amber watch, red bad). Used for the card value.
+	measure 'Status Color Defaulted Amount' = SWITCH ( [Status Defaulted Amount], 1, "#2E7D32", 2, "#B26A00", 3, "#C0392B", "#0B2545" )
+		displayFolder: 7 Icons
+		lineageTag: 220b86e1-a078-4580-a7b7-ed8a031842af
+
+	/// Status of Default Rate of Approved: 1 good, 2 watch, 3 bad. Good when the approved book defaults at least 5 points below the whole book, watch when it is lower but by less, bad when it is not lower.
+	measure 'Status Default Rate of Approved' =
+			VAR _v = [Default Rate of Approved]
+			VAR _b = [Book Default Rate]
+			RETURN SWITCH ( TRUE (), ISBLANK ( _v ), BLANK (), _v <= _b - 0.05, 1, _v < _b, 2, 3 )
+		formatString: 0
+		displayFolder: 7 Icons
+		lineageTag: 45023766-74e4-4749-8dcb-7a29a01d713f
+
+	/// Colour for Default Rate of Approved (green good, amber watch, red bad). Used for the card value.
+	measure 'Status Color Default Rate of Approved' = SWITCH ( [Status Default Rate of Approved], 1, "#2E7D32", 2, "#B26A00", 3, "#C0392B", "#0B2545" )
+		displayFolder: 7 Icons
+		lineageTag: 4bdc2873-261e-4fe6-a9ef-7b07a6bdab18
+
+	/// Status of Approval Rate: 1 good, 2 watch, 3 bad. Business appetite: approving 80%+ of applicants is good, 60% to 80% watch, under 60% bad.
+	measure 'Status Approval Rate' =
+			VAR _v = [Approval Rate]
+			RETURN SWITCH ( TRUE (), ISBLANK ( _v ), BLANK (), _v >= 0.8, 1, _v >= 0.6, 2, 3 )
+		formatString: 0
+		displayFolder: 7 Icons
+		lineageTag: ea010f4b-3e86-4c75-9883-09007682571a
+
+	/// Colour for Approval Rate (green good, amber watch, red bad). Used for the card value.
+	measure 'Status Color Approval Rate' = SWITCH ( [Status Approval Rate], 1, "#2E7D32", 2, "#B26A00", 3, "#C0392B", "#0B2545" )
+		displayFolder: 7 Icons
+		lineageTag: e9f789fb-50b4-4bdc-acaa-30f782d2f1e7
+
+	/// Status of Defaults Avoided: 1 good, 2 watch, 3 bad. Share of all defaults the cut-off would avoid: 50%+ good, 25% to 50% watch, under 25% bad.
+	measure 'Status Defaults Avoided' =
+			VAR _v = [Defaults Avoided %]
+			RETURN SWITCH ( TRUE (), ISBLANK ( _v ), BLANK (), _v >= 0.5, 1, _v >= 0.25, 2, 3 )
+		formatString: 0
+		displayFolder: 7 Icons
+		lineageTag: 0982bece-e19d-4175-a7ec-c20b32c6f000
+
+	/// Colour for Defaults Avoided (green good, amber watch, red bad). Used for the card value.
+	measure 'Status Color Defaults Avoided' = SWITCH ( [Status Defaults Avoided], 1, "#2E7D32", 2, "#B26A00", 3, "#C0392B", "#0B2545" )
+		displayFolder: 7 Icons
+		lineageTag: db49d1ba-d069-4ee8-a361-291c892ab6a7
+
+	/// Status of Volume Lost: 1 good, 2 watch, 3 bad. Share of the money the bank would not lend: up to 10% good, 10% to 25% watch, over 25% bad.
+	measure 'Status Volume Lost' =
+			VAR _v = DIVIDE ( [Volume Lost], [Total Loans] )
+			RETURN SWITCH ( TRUE (), ISBLANK ( _v ), BLANK (), _v <= 0.1, 1, _v <= 0.25, 2, 3 )
+		formatString: 0
+		displayFolder: 7 Icons
+		lineageTag: eb83d87d-3df9-4ad1-b218-04b734ed40de
+
+	/// Colour for Volume Lost (green good, amber watch, red bad). Used for the card value.
+	measure 'Status Color Volume Lost' = SWITCH ( [Status Volume Lost], 1, "#2E7D32", 2, "#B26A00", 3, "#C0392B", "#0B2545" )
+		displayFolder: 7 Icons
+		lineageTag: 292fe3d8-16cc-4ed0-85e4-31e6f1d756a6
+
+	/// Status of Good Loans Declined: 1 good, 2 watch, 3 bad. Share of good (repaid) loans the cut-off would turn away: up to 5% good, 5% to 15% watch, over 15% bad.
+	measure 'Status Good Loans Declined' =
+			VAR _v = DIVIDE ( [Good Loans Declined], [Repaid Loans] )
+			RETURN SWITCH ( TRUE (), ISBLANK ( _v ), BLANK (), _v <= 0.05, 1, _v <= 0.15, 2, 3 )
+		formatString: 0
+		displayFolder: 7 Icons
+		lineageTag: 8d33005e-a8ea-46c2-9ed6-e38622a7629b
+
+	/// Colour for Good Loans Declined (green good, amber watch, red bad). Used for the card value.
+	measure 'Status Color Good Loans Declined' = SWITCH ( [Status Good Loans Declined], 1, "#2E7D32", 2, "#B26A00", 3, "#C0392B", "#0B2545" )
+		displayFolder: 7 Icons
+		lineageTag: 1d1bd20b-9882-450c-b218-30f0c43e638b
+
+	/// Icon for the Loan Count card (fixed navy: a count or amount has no good or bad).
+	measure 'Icon Loan Count' = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='24' cy='24' r='24' fill='" & "%23E6EAF0" & "'/><g fill='none' stroke='" & "%230B2545" & "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><rect x='16' y='12' width='16' height='24' rx='2'/><line x1='20' y1='19' x2='28' y2='19'/><line x1='20' y1='24' x2='28' y2='24'/><line x1='20' y1='29' x2='25' y2='29'/></g></svg>"
+		displayFolder: 7 Icons
+		lineageTag: 7ea119df-0657-41fc-8f33-ee0ac269e28d
+		dataCategory: ImageUrl
+
+	/// Icon for the Total Loans card (fixed navy: a count or amount has no good or bad).
+	measure 'Icon Total Loans' = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='24' cy='24' r='24' fill='" & "%23E6EAF0" & "'/><g fill='none' stroke='" & "%230B2545" & "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><rect x='10' y='16' width='28' height='16' rx='3'/><circle cx='24' cy='24' r='4'/></g></svg>"
+		displayFolder: 7 Icons
+		lineageTag: b35483af-8904-4d6f-a954-b8fb014e7b4c
+		dataCategory: ImageUrl
+
+	/// Icon for the Avg Interest Rate card (fixed navy: a count or amount has no good or bad).
+	measure 'Icon Avg Interest Rate' = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='24' cy='24' r='24' fill='" & "%23E6EAF0" & "'/><g fill='none' stroke='" & "%230B2545" & "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><line x1='15' y1='33' x2='33' y2='15'/><circle cx='17' cy='17' r='3'/><circle cx='31' cy='31' r='3'/></g></svg>"
+		displayFolder: 7 Icons
+		lineageTag: 7d651b36-0b80-40bf-9b46-c7ab8278ef9b
+		dataCategory: ImageUrl
+
+	/// Icon for the Avg Loan Amount card (fixed navy: a count or amount has no good or bad).
+	measure 'Icon Avg Loan Amount' = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='24' cy='24' r='24' fill='" & "%23E6EAF0" & "'/><g fill='none' stroke='" & "%230B2545" & "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><rect x='10' y='16' width='28' height='16' rx='3'/><circle cx='24' cy='24' r='4'/></g></svg>"
+		displayFolder: 7 Icons
+		lineageTag: 3cf340ed-b36d-4980-8a57-7aefda7fde1a
+		dataCategory: ImageUrl
+
+	/// Icon for the Avg Loan-to-Income card (fixed navy: a count or amount has no good or bad).
+	measure 'Icon Avg Loan-to-Income' = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='24' cy='24' r='24' fill='" & "%23E6EAF0" & "'/><g fill='none' stroke='" & "%230B2545" & "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><line x1='14' y1='24' x2='34' y2='24'/><circle cx='24' cy='16' r='2.5'/><circle cx='24' cy='32' r='2.5'/></g></svg>"
+		displayFolder: 7 Icons
+		lineageTag: b8a0f9b5-1192-4998-8d98-365dff855bcf
+		dataCategory: ImageUrl
+
+	/// Icon for the Borrowers card (fixed navy: a count or amount has no good or bad).
+	measure 'Icon Borrowers' = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='24' cy='24' r='24' fill='" & "%23E6EAF0" & "'/><g fill='none' stroke='" & "%230B2545" & "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><circle cx='19' cy='18' r='5'/><path d='M10 35 C10 29 14 26 19 26 C24 26 28 29 28 35'/><circle cx='31' cy='19' r='4'/><path d='M30 26 C35 26 38 29 38 34'/></g></svg>"
+		displayFolder: 7 Icons
+		lineageTag: b8c5d230-3cf4-4755-a384-1d19c5297b22
+		dataCategory: ImageUrl
+
+	/// SVG icon for the Default Rate card. Colour follows [Status Default Rate]: green good, amber watch, red bad.
+	measure 'Icon Default Rate' =
+			VAR _s = [Status Default Rate]
+			VAR _fg = SWITCH ( _s, 1, "%232E7D32", 2, "%23B26A00", 3, "%23C0392B", "%230B2545" )
+			VAR _bg = SWITCH ( _s, 1, "%23E8F5E9", 2, "%23FFF3E0", 3, "%23FBE9E7", "%23E6EAF0" )
+			RETURN
+			"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='24' cy='24' r='24' fill='" & _bg & "'/><g fill='none' stroke='" & _fg & "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M24 12 L37 35 H11 Z'/><line x1='24' y1='20' x2='24' y2='27'/><line x1='24' y1='31' x2='24' y2='31.5'/></g></svg>"
+		displayFolder: 7 Icons
+		lineageTag: 53d68c69-88e8-4bdc-8e30-eeca57534428
+		dataCategory: ImageUrl
+
+	/// SVG icon for the Avg PD card. Colour follows [Status Avg PD]: green good, amber watch, red bad.
+	measure 'Icon Avg PD' =
+			VAR _s = [Status Avg PD]
+			VAR _fg = SWITCH ( _s, 1, "%232E7D32", 2, "%23B26A00", 3, "%23C0392B", "%230B2545" )
+			VAR _bg = SWITCH ( _s, 1, "%23E8F5E9", 2, "%23FFF3E0", 3, "%23FBE9E7", "%23E6EAF0" )
+			RETURN
+			"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='24' cy='24' r='24' fill='" & _bg & "'/><g fill='none' stroke='" & _fg & "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M12 31 A12 12 0 0 1 36 31'/><line x1='24' y1='31' x2='31' y2='22'/><circle cx='24' cy='31' r='1.5'/></g></svg>"
+		displayFolder: 7 Icons
+		lineageTag: 57c790c1-a491-4e2c-8a50-e0787858d0e2
+		dataCategory: ImageUrl
+
+	/// SVG icon for the Defaulted Amount card. Colour follows [Status Defaulted Amount]: green good, amber watch, red bad.
+	measure 'Icon Defaulted Amount' =
+			VAR _s = [Status Defaulted Amount]
+			VAR _fg = SWITCH ( _s, 1, "%232E7D32", 2, "%23B26A00", 3, "%23C0392B", "%230B2545" )
+			VAR _bg = SWITCH ( _s, 1, "%23E8F5E9", 2, "%23FFF3E0", 3, "%23FBE9E7", "%23E6EAF0" )
+			RETURN
+			"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='24' cy='24' r='24' fill='" & _bg & "'/><g fill='none' stroke='" & _fg & "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><polyline points='10,16 20,26 26,20 38,32'/><polyline points='31,32 38,32 38,25'/></g></svg>"
+		displayFolder: 7 Icons
+		lineageTag: 5da8ec92-a9fe-447e-8126-7c9a6e947c25
+		dataCategory: ImageUrl
+
+	/// SVG icon for the Default Rate of Approved card. Colour follows [Status Default Rate of Approved]: green good, amber watch, red bad.
+	measure 'Icon Default Rate of Approved' =
+			VAR _s = [Status Default Rate of Approved]
+			VAR _fg = SWITCH ( _s, 1, "%232E7D32", 2, "%23B26A00", 3, "%23C0392B", "%230B2545" )
+			VAR _bg = SWITCH ( _s, 1, "%23E8F5E9", 2, "%23FFF3E0", 3, "%23FBE9E7", "%23E6EAF0" )
+			RETURN
+			"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='24' cy='24' r='24' fill='" & _bg & "'/><g fill='none' stroke='" & _fg & "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M24 11 L35 15 V23 C35 30 30 35 24 37 C18 35 13 30 13 23 V15 Z'/><polyline points='19,24 23,28 29,20'/></g></svg>"
+		displayFolder: 7 Icons
+		lineageTag: ef851396-37fe-4bae-94ba-0f7c5236649c
+		dataCategory: ImageUrl
+
+	/// SVG icon for the Approval Rate card. Colour follows [Status Approval Rate]: green good, amber watch, red bad.
+	measure 'Icon Approval Rate' =
+			VAR _s = [Status Approval Rate]
+			VAR _fg = SWITCH ( _s, 1, "%232E7D32", 2, "%23B26A00", 3, "%23C0392B", "%230B2545" )
+			VAR _bg = SWITCH ( _s, 1, "%23E8F5E9", 2, "%23FFF3E0", 3, "%23FBE9E7", "%23E6EAF0" )
+			RETURN
+			"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='24' cy='24' r='24' fill='" & _bg & "'/><g fill='none' stroke='" & _fg & "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><circle cx='24' cy='24' r='12'/><polyline points='18,24 22,28 30,20'/></g></svg>"
+		displayFolder: 7 Icons
+		lineageTag: d146285a-febc-40a9-9db6-f0089102202d
+		dataCategory: ImageUrl
+
+	/// SVG icon for the Defaults Avoided card. Colour follows [Status Defaults Avoided]: green good, amber watch, red bad.
+	measure 'Icon Defaults Avoided' =
+			VAR _s = [Status Defaults Avoided]
+			VAR _fg = SWITCH ( _s, 1, "%232E7D32", 2, "%23B26A00", 3, "%23C0392B", "%230B2545" )
+			VAR _bg = SWITCH ( _s, 1, "%23E8F5E9", 2, "%23FFF3E0", 3, "%23FBE9E7", "%23E6EAF0" )
+			RETURN
+			"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='24' cy='24' r='24' fill='" & _bg & "'/><g fill='none' stroke='" & _fg & "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M24 11 L35 15 V23 C35 30 30 35 24 37 C18 35 13 30 13 23 V15 Z'/><polyline points='19,24 23,28 29,20'/></g></svg>"
+		displayFolder: 7 Icons
+		lineageTag: 875f8039-f29a-48dc-8976-718a98dc2cad
+		dataCategory: ImageUrl
+
+	/// SVG icon for the Volume Lost card. Colour follows [Status Volume Lost]: green good, amber watch, red bad.
+	measure 'Icon Volume Lost' =
+			VAR _s = [Status Volume Lost]
+			VAR _fg = SWITCH ( _s, 1, "%232E7D32", 2, "%23B26A00", 3, "%23C0392B", "%230B2545" )
+			VAR _bg = SWITCH ( _s, 1, "%23E8F5E9", 2, "%23FFF3E0", 3, "%23FBE9E7", "%23E6EAF0" )
+			RETURN
+			"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='24' cy='24' r='24' fill='" & _bg & "'/><g fill='none' stroke='" & _fg & "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><polyline points='10,16 20,26 26,20 38,32'/><polyline points='31,32 38,32 38,25'/></g></svg>"
+		displayFolder: 7 Icons
+		lineageTag: 98e8834e-1ad2-4b9c-ba14-fc7c3edd51fb
+		dataCategory: ImageUrl
+
+	/// SVG icon for the Good Loans Declined card. Colour follows [Status Good Loans Declined]: green good, amber watch, red bad.
+	measure 'Icon Good Loans Declined' =
+			VAR _s = [Status Good Loans Declined]
+			VAR _fg = SWITCH ( _s, 1, "%232E7D32", 2, "%23B26A00", 3, "%23C0392B", "%230B2545" )
+			VAR _bg = SWITCH ( _s, 1, "%23E8F5E9", 2, "%23FFF3E0", 3, "%23FBE9E7", "%23E6EAF0" )
+			RETURN
+			"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='24' cy='24' r='24' fill='" & _bg & "'/><g fill='none' stroke='" & _fg & "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><circle cx='20' cy='18' r='5'/><path d='M11 35 C11 29 15 26 20 26 C25 26 29 29 29 35'/><line x1='31' y1='16' x2='37' y2='22'/><line x1='37' y1='16' x2='31' y2='22'/></g></svg>"
+		displayFolder: 7 Icons
+		lineageTag: 17f2af1a-4164-428b-a49c-bbd48748acbd
+		dataCategory: ImageUrl
+
+	/// Loans in the whole book, ignoring every filter.
+	measure 'Book Loan Count' = CALCULATE ( [Loan Count], REMOVEFILTERS () )
+		formatString: #,0
+		displayFolder: 8 KPI Context
+		lineageTag: 0973516b-165b-4abf-bf8c-59566fcf0d2a
+
+	/// Money lent in the whole book, ignoring every filter.
+	measure 'Book Total Loans' = CALCULATE ( [Total Loans], REMOVEFILTERS () )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: 8 KPI Context
+		lineageTag: 9ebc5293-ced6-4054-aea4-e1ec1f0a422d
+
+	/// Average interest rate of the whole book.
+	measure 'Book Avg Interest Rate' = CALCULATE ( [Avg Interest Rate], REMOVEFILTERS () )
+		formatString: 0.00%
+		displayFolder: 8 KPI Context
+		lineageTag: 67b2a6fa-8fe8-4933-9012-ce85c6c9928a
+
+	/// Average loan of the whole book.
+	measure 'Book Avg Loan Amount' = CALCULATE ( [Avg Loan Amount], REMOVEFILTERS () )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: 8 KPI Context
+		lineageTag: 1d17e737-29b3-4a3f-91c9-fc7be26fe1b3
+
+	/// Average loan-to-income of the whole book.
+	measure 'Book Avg Loan-to-Income' = CALCULATE ( [Avg Loan-to-Income], REMOVEFILTERS () )
+		formatString: 0.0%
+		displayFolder: 8 KPI Context
+		lineageTag: db0d805d-c673-49a3-9122-995abcf584dc
+
+	/// KPI context: share of all loans in the book.
+	measure 'Ctx Loan Count' =
+			VAR _s = DIVIDE ( [Loan Count], [Book Loan Count] )
+			RETURN IF ( _s >= 0.9995, "All loans in the book", FORMAT ( _s, "0.0%" ) & " of all loans" )
+		displayFolder: 8 KPI Context
+		lineageTag: 0d9b0111-8c26-426a-a03d-b0f02a721b10
+
+	/// KPI context: share of all money lent.
+	measure 'Ctx Total Loans' =
+			VAR _s = DIVIDE ( [Total Loans], [Book Total Loans] )
+			RETURN IF ( _s >= 0.9995, "All money lent", FORMAT ( _s, "0.0%" ) & " of all money lent" )
+		displayFolder: 8 KPI Context
+		lineageTag: 40d2a0f8-3a38-4195-9381-a13d6f056c9e
+
+	/// KPI context: default rate vs the whole book, in points.
+	measure 'Ctx Default Rate' =
+			VAR _v = [Default Rate]
+			VAR _b = [Book Default Rate]
+			VAR _d = ( _v - _b ) * 100
+			RETURN
+				IF (
+					ISBLANK ( _v ), BLANK (),
+					IF ( ABS ( _d ) < 0.05, "Same as book (" & FORMAT ( _b, "0.0%" ) & ")",
+						FORMAT ( _d, "+0.0;-0.0" ) & " pts vs book " & FORMAT ( _b, "0.0%" ) )
+				)
+		displayFolder: 8 KPI Context
+		lineageTag: 26cfe80a-0eeb-455a-a4b1-92bb1f0c23df
+
+	/// KPI context: share of the money lent that defaulted.
+	measure 'Ctx Defaulted Amount' = FORMAT ( [Defaulted Amount Share], "0.0%" ) & " of money lent"
+		displayFolder: 8 KPI Context
+		lineageTag: 40bd7701-e700-44b7-9b60-e66073271fb9
+
+	/// KPI context: interest rate vs the whole book, in points.
+	measure 'Ctx Avg Interest Rate' =
+			VAR _v = [Avg Interest Rate]
+			VAR _b = [Book Avg Interest Rate]
+			VAR _d = ( _v - _b ) * 100
+			RETURN
+				IF (
+					ISBLANK ( _v ), BLANK (),
+					IF ( ABS ( _d ) < 0.05, "Same as book (" & FORMAT ( _b, "0.0%" ) & ")",
+						FORMAT ( _d, "+0.0;-0.0" ) & " pts vs book " & FORMAT ( _b, "0.0%" ) )
+				)
+		displayFolder: 8 KPI Context
+		lineageTag: 90b2f820-bb37-4230-a389-05162a012759
+
+	/// KPI context: the actual default rate, so the model can be checked against reality.
+	measure 'Ctx Avg PD' = "Actual rate: " & FORMAT ( [Default Rate], "0.0%" )
+		displayFolder: 8 KPI Context
+		lineageTag: 3f83523e-394a-49ca-a411-186e6eeec2df
+
+	/// KPI context: average loan vs the whole book, in dollars.
+	measure 'Ctx Avg Loan Amount' =
+			VAR _d = [Avg Loan Amount] - [Book Avg Loan Amount]
+			RETURN
+				IF ( ABS ( _d ) < 50, "Same as book average",
+					IF ( _d > 0, "+", "-" ) & "$" & FORMAT ( ABS ( _d ), "#,0" ) & " vs book avg" )
+		displayFolder: 8 KPI Context
+		lineageTag: 9c5cf71f-2896-4ba2-9d41-4839b2b7a600
+
+	/// KPI context: loan-to-income vs the whole book, in points.
+	measure 'Ctx Avg Loan-to-Income' =
+			VAR _v = [Avg Loan-to-Income]
+			VAR _b = [Book Avg Loan-to-Income]
+			VAR _d = ( _v - _b ) * 100
+			RETURN
+				IF (
+					ISBLANK ( _v ), BLANK (),
+					IF ( ABS ( _d ) < 0.05, "Same as book (" & FORMAT ( _b, "0.0%" ) & ")",
+						FORMAT ( _d, "+0.0;-0.0" ) & " pts vs book " & FORMAT ( _b, "0.0%" ) )
+				)
+		displayFolder: 8 KPI Context
+		lineageTag: 7bff7348-3c52-4f46-bd11-177429a43fd5
+
+	/// KPI context: approved loans out of all loans.
+	measure 'Ctx Approval Rate' = FORMAT ( [Approved Loans], "#,0" ) & " of " & FORMAT ( [Loan Count], "#,0" ) & " loans"
+		displayFolder: 8 KPI Context
+		lineageTag: 9dff8e21-2a7b-4ebf-9ca6-d329ac2de8dd
+
+	/// KPI context: approved book default rate vs the whole book, in points.
+	measure 'Ctx Default Rate of Approved' =
+			VAR _v = [Default Rate of Approved]
+			VAR _b = [Book Default Rate]
+			VAR _d = ( _v - _b ) * 100
+			RETURN
+				IF (
+					ISBLANK ( _v ), BLANK (),
+					IF ( ABS ( _d ) < 0.05, "Same as book (" & FORMAT ( _b, "0.0%" ) & ")",
+						FORMAT ( _d, "+0.0;-0.0" ) & " pts vs book " & FORMAT ( _b, "0.0%" ) )
+				)
+		displayFolder: 8 KPI Context
+		lineageTag: 13069da4-3c47-48a0-8c5c-fa6eab036977
+
+	/// KPI context: share of all defaults the cut-off avoids.
+	measure 'Ctx Defaults Avoided' = FORMAT ( [Defaults Avoided %], "0%" ) & " of all defaults"
+		displayFolder: 8 KPI Context
+		lineageTag: 8be0a83a-c230-482b-8f8f-46b0f921be8e
+
+	/// KPI context: share of the money lent that the cut-off gives up.
+	measure 'Ctx Volume Lost' = FORMAT ( DIVIDE ( [Volume Lost], [Total Loans] ), "0.0%" ) & " of money lent"
+		displayFolder: 8 KPI Context
+		lineageTag: 7cb4d317-ae68-40f0-8d9b-d00a02b9c7b0
+
+	/// KPI context: share of repaid loans that the cut-off declines.
+	measure 'Ctx Good Loans Declined' = FORMAT ( DIVIDE ( [Good Loans Declined], [Repaid Loans] ), "0.0%" ) & " of repaid loans"
+		displayFolder: 8 KPI Context
+		lineageTag: d8f34696-39fb-4c8f-9783-5af193277786
+
+	/// Value for the grade chart: default rate, loans or amount, set by the Rate / Loans / Amount toggle.
+	measure 'Grade Metric Value' = SWITCH ( SELECTEDVALUE ( 'Chart Metric'[Chart Metric], "Rate" ), "Loans", [Loan Count], "Amount", [Total Loans], [Default Rate] )
+		displayFolder: 9 Toggles
+		lineageTag: fcb4f61e-770d-44cc-b636-00d4ca62c189
+
+		formatStringDefinition = SWITCH ( SELECTEDVALUE ( 'Chart Metric'[Chart Metric], "Rate" ), "Loans", "#,0", "Amount", "\$#,0", "0.0%" )
+
+	/// Title of the grade chart. Changes with the toggle.
+	measure 'Grade Chart Title' =
+			VAR _abc = CALCULATE ( [Loan Count], dim_loan_product[Loan Grade] IN { "A", "B", "C" } )
+			VAR _abcAmt = CALCULATE ( [Total Loans], dim_loan_product[Loan Grade] IN { "A", "B", "C" } )
+			RETURN
+				SWITCH (
+					SELECTEDVALUE ( 'Chart Metric'[Chart Metric], "Rate" ),
+					"Loans", "Loans by grade: A to C hold " & FORMAT ( DIVIDE ( _abc, [Loan Count] ), "0%" ) & " of loans",
+					"Amount", "Amount by grade: A to C hold " & FORMAT ( DIVIDE ( _abcAmt, [Total Loans] ), "0%" ),
+					"Default rate by loan grade"
+				)
+		displayFolder: 9 Toggles
+		lineageTag: c889dd8e-4066-4c75-b5fb-ab44a1607424
+
+	/// Dynamic headline for the Key Influencers page.
+	measure 'Headline Influencers' =
+			VAR _hi = CALCULATE ( [Default Rate], dim_loan_product[Loan Grade] IN { "D", "E", "F", "G" } )
+			VAR _lo = CALCULATE ( [Default Rate], dim_loan_product[Loan Grade] IN { "A", "B", "C" } )
+			VAR _rent = CALCULATE ( [Default Rate], dim_borrower[Home Ownership] = "Rent" )
+			VAR _mort = CALCULATE ( [Default Rate], dim_borrower[Home Ownership] = "Mortgage" )
+			RETURN
+				"Grades D to G default at " & FORMAT ( _hi, "0.0%" ) & " vs " & FORMAT ( _lo, "0.0%" ) & " for A to C. Renters: "
+					& FORMAT ( _rent, "0.0%" ) & " vs " & FORMAT ( _mort, "0.0%" ) & " with a mortgage. Click a factor below."
+		displayFolder: 6 Headlines
+		lineageTag: ca944d10-4862-4cd1-9550-a6cdf19c2428
+
+	/// Title of the country chart: states the gap between countries honestly.
+	measure 'Country Title' =
+			VAR _mx = MAXX ( VALUES ( dim_geography[Country] ), [Default Rate] )
+			VAR _mn = MINX ( VALUES ( dim_geography[Country] ), [Default Rate] )
+			VAR _gap = ( _mx - _mn ) * 100
+			RETURN
+				"By country: only a " & FORMAT ( _gap, "0.0" ) & " pt gap"
+					& IF ( _gap < 2, ", country barely matters", ", worth a look" )
+		displayFolder: 6 Headlines
+		lineageTag: ae34b877-a0a2-4da3-b4de-870f3ba80b61
+
+	/// KPI context: share of the money lent that the cut-off still approves.
+	measure 'Ctx Approved Volume' = FORMAT ( DIVIDE ( [Approved Volume], [Total Loans] ), "0%" ) & " of money still lent"
+		displayFolder: 8 KPI Context
+		lineageTag: d82e3b8c-ad39-48f9-85b2-9d4d478d5c99
+
+	/// KPI context: share of the defaulted money that the cut-off avoids.
+	measure 'Ctx Defaulted Amount Avoided' = FORMAT ( DIVIDE ( [Defaulted Amount Avoided], [Defaulted Amount] ), "0%" ) & " of defaulted money"
+		displayFolder: 8 KPI Context
+		lineageTag: 377672c0-0c9c-4a32-aec5-118049b40e34
+
+	/// KPI context: default rate of the approved book.
+	measure 'Ctx Defaults of Approved' = "Rate " & FORMAT ( [Default Rate of Approved], "0.0%" ) & " in approved book"
+		displayFolder: 8 KPI Context
+		lineageTag: da349c2a-0f58-4c40-8ab1-33b546ba2840
+
+	column Column
+		dataType: string
+		isHidden
+		lineageTag: 387646b8-7709-4fb0-b872-aef78f8dd58d
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Column]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition _Measures = calculated
+		mode: import
+		source = ROW ( "Column", BLANK () )
+

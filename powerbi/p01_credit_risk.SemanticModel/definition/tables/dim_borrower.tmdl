@@ -1,0 +1,181 @@
+table dim_borrower
+	lineageTag: 9acc0f2c-ed02-43f8-aafc-55f1aac5b92d
+
+	column 'Borrower Key'
+		dataType: int64
+		isHidden
+		lineageTag: f5b4c489-2964-4b3b-9bcc-744e185feddf
+		summarizeBy: none
+		sourceColumn: Borrower Key
+
+		annotation SummarizationSetBy = User
+
+	/// Client identifier from the source file.
+	column 'Client ID'
+		dataType: string
+		lineageTag: 6f826259-f99a-422f-b7c8-06b38f312801
+		summarizeBy: none
+		sourceColumn: Client ID
+
+		annotation SummarizationSetBy = User
+
+	/// Blank for 5 impossible ages (rule R1).
+	column Age
+		dataType: int64
+		formatString: 0
+		lineageTag: eec3f642-e18c-4914-afd6-29cf88b31de2
+		summarizeBy: none
+		sourceColumn: Age
+
+		annotation SummarizationSetBy = User
+
+	column 'Age Band'
+		dataType: string
+		lineageTag: 6fe6c378-0aa4-485f-a1f5-c1bb53ba11d9
+		summarizeBy: none
+		sourceColumn: Age Band
+		sortByColumn: 'Age Band Sort'
+
+		annotation SummarizationSetBy = User
+
+	column 'Age Band Sort'
+		dataType: int64
+		isHidden
+		lineageTag: 1cf47241-3105-4e3a-b4ad-7bf6f6ab1755
+		summarizeBy: none
+		sourceColumn: Age Band Sort
+
+		annotation SummarizationSetBy = User
+
+	/// For fairness testing only. Never a lending criterion.
+	column Gender
+		dataType: string
+		lineageTag: ff0f2e5d-2dc5-4ecf-880c-10c18eeca9e3
+		summarizeBy: none
+		sourceColumn: Gender
+
+		annotation SummarizationSetBy = User
+
+	/// For fairness testing only. Never a lending criterion.
+	column 'Marital Status'
+		dataType: string
+		lineageTag: 5908f493-c2c0-494f-826b-050834000f40
+		summarizeBy: none
+		sourceColumn: Marital Status
+
+		annotation SummarizationSetBy = User
+
+	column Education
+		dataType: string
+		lineageTag: b59f3caf-6229-44b9-a329-6f28030bf26c
+		summarizeBy: none
+		sourceColumn: Education
+
+		annotation SummarizationSetBy = User
+
+	column 'Home Ownership'
+		dataType: string
+		lineageTag: be082495-3465-45cf-bb3f-553f7cdced90
+		summarizeBy: none
+		sourceColumn: Home Ownership
+
+		annotation SummarizationSetBy = User
+
+	column 'Employment Type'
+		dataType: string
+		lineageTag: 9cbf75d2-eeaa-47d8-bd27-ca87dc494b68
+		summarizeBy: none
+		sourceColumn: Employment Type
+
+		annotation SummarizationSetBy = User
+
+	column 'Employment Years'
+		dataType: double
+		formatString: 0.0
+		lineageTag: 1bfb5c00-3d19-424a-9d53-feeb1086fc34
+		summarizeBy: none
+		sourceColumn: Employment Years
+
+		annotation SummarizationSetBy = User
+
+	column 'Income Band'
+		dataType: string
+		lineageTag: 5572b78b-ce08-4370-84f1-71808f366e49
+		summarizeBy: none
+		sourceColumn: Income Band
+		sortByColumn: 'Income Band Sort'
+
+		annotation SummarizationSetBy = User
+
+	column 'Income Band Sort'
+		dataType: int64
+		isHidden
+		lineageTag: f234bd40-749d-43f0-a4c0-483e5686af00
+		summarizeBy: none
+		sourceColumn: Income Band Sort
+
+		annotation SummarizationSetBy = User
+
+	/// Yes if the credit bureau has a previous default on file.
+	column 'Prior Default'
+		dataType: string
+		lineageTag: 547fc5c1-abb5-43eb-bc7d-7a7dbe0243a6
+		summarizeBy: none
+		sourceColumn: Prior Default
+
+		annotation SummarizationSetBy = User
+
+	column 'Credit History Years'
+		dataType: int64
+		formatString: 0
+		lineageTag: 36b42643-784d-441f-860d-4a4dca24aa0c
+		summarizeBy: none
+		sourceColumn: Credit History Years
+
+		annotation SummarizationSetBy = User
+
+	column 'Credit History Band'
+		dataType: string
+		lineageTag: 260bb179-fc6e-41d2-9879-0900abc160a3
+		summarizeBy: none
+		sourceColumn: Credit History Band
+		sortByColumn: 'Credit History Band Sort'
+
+		annotation SummarizationSetBy = User
+
+	column 'Credit History Band Sort'
+		dataType: int64
+		isHidden
+		lineageTag: 44d4d993-453a-405f-ad3d-15a06d8b30ac
+		summarizeBy: none
+		sourceColumn: Credit History Band Sort
+
+		annotation SummarizationSetBy = User
+
+	partition dim_borrower = m
+		mode: import
+		source =
+				let
+					Source = Sql.Database(SqlServer, SqlDatabase),
+					dim = Source{[Schema = "p01", Item = "dim_borrower"]}[Data],
+					RemoveDq = Table.RemoveColumns(dim, {"dq_flag"}),
+					AddHistSort = Table.AddColumn(RemoveDq, "credit_history_band_sort", each
+						if [credit_history_band] = "2-4 yrs" then 1 else if [credit_history_band] = "5-9 yrs" then 2
+						else if [credit_history_band] = "10-14 yrs" then 3 else if [credit_history_band] = "15+ yrs" then 4
+						else 99, Int64.Type),
+					Typed = Table.TransformColumnTypes(AddHistSort, {
+						{"borrower_key", Int64.Type}, {"client_id", type text}, {"person_age", Int64.Type},
+						{"age_band_sort", Int64.Type}, {"emp_length_years", type number},
+						{"income_band_sort", Int64.Type}, {"credit_history_years", Int64.Type}}),
+					Renamed = Table.RenameColumns(Typed, {
+						{"borrower_key", "Borrower Key"}, {"client_id", "Client ID"}, {"person_age", "Age"},
+						{"age_band", "Age Band"}, {"age_band_sort", "Age Band Sort"}, {"gender", "Gender"},
+						{"marital_status", "Marital Status"}, {"education_level", "Education"},
+						{"home_ownership", "Home Ownership"}, {"employment_type", "Employment Type"},
+						{"emp_length_years", "Employment Years"}, {"income_band", "Income Band"},
+						{"income_band_sort", "Income Band Sort"}, {"prior_default_on_file", "Prior Default"},
+						{"credit_history_years", "Credit History Years"}, {"credit_history_band", "Credit History Band"},
+						{"credit_history_band_sort", "Credit History Band Sort"}})
+				in
+					Renamed
+

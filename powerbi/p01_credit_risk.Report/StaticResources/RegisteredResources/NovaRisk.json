@@ -1,0 +1,69 @@
+{
+  "name": "NovaRisk",
+  "dataColors": [
+    "#1F6F8B",
+    "#C0392B",
+    "#0B2545",
+    "#F2A541",
+    "#5B8E7D",
+    "#8E7DBE",
+    "#A0A7B4",
+    "#2D9CDB"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#404040",
+  "tableAccent": "#1F6F8B",
+  "good": "#2E7D32",
+  "neutral": "#F2A541",
+  "bad": "#C0392B",
+  "textClasses": {
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 11,
+      "color": "#0B2545"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 9,
+      "color": "#404040"
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 24,
+      "color": "#0B2545"
+    }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "border": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#E1E5EA"
+              }
+            },
+            "radius": 10
+          }
+        ],
+        "visualHeader": [
+          {
+            "show": true,
+            "foreground": {
+              "solid": {
+                "color": "#6B7280"
+              }
+            },
+            "background": {
+              "solid": {
+                "color": "#FFFFFF"
+              }
+            },
+            "transparency": 0
+          }
+        ]
+      }
+    }
+  }
+}

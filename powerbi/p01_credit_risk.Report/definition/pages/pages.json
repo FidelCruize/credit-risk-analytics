@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json",
+  "pageOrder": [
+    "p1_executive_overview",
+    "p2_risk_drivers",
+    "p5_key_influencers",
+    "p3_approval_policy",
+    "p4_borrower_detail",
+    "tt_segment_risk"
+  ],
+  "activePageName": "p1_executive_overview"
+}
