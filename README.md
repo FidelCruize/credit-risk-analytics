@@ -1,95 +1,229 @@
-# p01 Credit Risk (Nova Bank)
+# Credit Risk Analytics: Nova Bank
 
-**Result:** a 50% predicted-default cut-off would approve 84.6% of loans and avoid 3,729 defaults (52% of all defaults). It cuts the approved book's default rate from 21.8% to 12.3%, while still lending $253M (81% of the money).
+**Result:** a 50% predicted-default cut-off approves 84.6% of loans and avoids 3,729 defaults (52% of all defaults). It cuts the approved book's default rate from **21.8% to 12.3%** and still lends $253M of the $312M (81%).
 
-![Executive Overview](docs/screenshots_preview/01_overview.jpg)
+**Built with:** SQL Server (staging + star schema), Python (logistic regression PD model, test AUC 0.874), Power BI (PBIP, 87 DAX measures, what-if parameter, phone layout).
 
-## Business question
-Nova Bank lends personal, medical, education and business loans in the USA, UK and Canada. It wants to lend fairly and still avoid unnecessary risk. Approving too many high-risk loans loses money. Being too strict loses good customers.
+![Executive Overview](docs/images/01_executive_overview.jpg)
 
-The challenge brief (Onyx Data DataDNA, September 2025) asks:
+| Get it | Where |
+|---|---|
+| Power BI file | [`powerbi/p01_credit_risk.pbix`](powerbi/p01_credit_risk.pbix): download and open in Power BI Desktop (free). The data is imported, so it works offline |
+| Power BI source (readable, diff-able) | [`powerbi/p01_credit_risk.Report`](powerbi/p01_credit_risk.Report) (PBIR) and [`powerbi/p01_credit_risk.SemanticModel`](powerbi/p01_credit_risk.SemanticModel) (TMDL) |
+| Data | [`data/`](data): the original Excel file plus a data dictionary |
+| SQL | [`sql/`](sql) and the [SQL query guide](docs/SQL_QUERIES.md), with every query and its result |
+| How it was built | [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md) |
+
+---
+
+## 1. Business problem
+
+Nova Bank lends personal, medical, education and business loans to customers in the **USA, UK and Canada**. Most borrowers repay, but **1 in 5 loans (21.8%) defaults**, and those loans account for **$77.1M of the $312.4M lent (24.7%)**.
+
+The bank wants to lend fairly and keep growing, without taking unnecessary risk:
+- approving too many high-risk loans loses money;
+- being too strict turns away good customers.
+
+The bank needs to know who defaults, why, and what a safer approval policy would cost and save.
+
+*Source: Onyx Data DataDNA Challenge, September 2025 (Credit Risk Analytics). The brief is in [`docs/source/`](docs/source).*
+
+## 2. Business questions
+
+The challenge brief asks:
+
 1. Which types of borrowers are more likely to default?
 2. Do certain loan purposes carry more risk?
 3. How do loan-to-income and debt-to-income relate to repayment?
 4. Does employment type or home ownership make a difference?
 5. How do past defaults or longer credit histories affect outcomes?
-6. Are there clear differences between the USA, UK and Canada?
+6. Are there clear differences between borrowers in the USA, UK and Canada?
 7. Which loan grades or terms are safer, and which are riskier?
-8. Can safe and risky groups of borrowers be identified?
+8. Can groups of borrowers be identified that look "safe" versus "risky"?
 
-Each question is answered, with its number, in [docs/brief_coverage.md](docs/brief_coverage.md).
+It also asks for early signs of trouble and for suggested lending policy changes.
 
-## Data and audit
-- **Source:** Onyx Data DataDNA Challenge, September 2025. One sheet with 32,581 loans and 29 columns, plus a data dictionary. All money is in **USD**, as the dictionary states.
-- **Not committed:** the raw file stays local; download it from the challenge page.
-- **Audit:** I found 10 issues, and the rules applied to each are in [docs/data_audit.md](docs/data_audit.md). Examples:
-  - ages of 123 and 144 are set to null;
-  - 3,116 missing interest rates are flagged;
-  - the "simulated" debt fields are labelled as simulated;
-  - BC is relabelled to British Columbia.
-- **Limits:** the data has no dates, no payment history and no rejected applications. So "defaulted amount" is the original loan amount, not the final loss.
+## 3. Answers from the dashboard
 
-## Approach
-| Step | Tool | Output |
+Every number below is from the Power BI report for the whole book, and was checked in SQL ([SQL query guide](docs/SQL_QUERIES.md#6-business-questions-sql04_business_questionssql)).
+
+### Q1. Which borrowers default more?
+**Grade, loan size relative to income, and renting.**
+- In the Key Influencers visual, grade G borrowers are **4.61x** more likely to default.
+- Grades D to G default at **61.2%**, against **14.9%** for grades A to C.
+- Renters default at **31.6%**, against **12.6%** for borrowers with a mortgage.
+- The riskiest profile combines these: **a renter borrowing 30 to 40% of their income defaults about 90% of the time, even in grades A to C.**
+
+![Key Influencers](docs/images/03_key_influencers.jpg)
+
+### Q2. Do loan purposes carry different risk?
+**Yes.**
+- Riskiest: debt consolidation **28.6%**, medical **26.7%**, home improvement **26.1%**. All are above the 21.8% average.
+- Safest: venture **14.8%**, education **17.2%**.
+- *(Executive Overview, "Default rate by loan intent")*
+
+### Q3. How do loan-to-income and debt-to-income relate to repayment?
+**This is the strongest money signal.**
+- **Loan-to-income:** loans under 10% of income default at **11.5%**. The rate jumps at 30% of income (**64.0%**) and reaches **74.6%** at 40%+.
+- **Debt-to-income:** the same shape, from **11.1%** (under 20%) to **71.8%** (60 to 80%). The source marks the debt field as simulated, so treat this as indicative.
+- *(Risk Drivers page)*
+
+![Risk Drivers](docs/images/02_risk_drivers.jpg)
+
+### Q4. Do employment type or home ownership matter?
+- **Home ownership does.** Renters default at **31.6%**, mortgage holders at **12.6%** and owners at **7.5%**.
+- **Employment type barely does:** from **21.6%** (full-time) to **22.7%** (unemployed), only a 1-point spread.
+
+### Q5. Past defaults and credit history?
+- **A default on file doubles the risk:** **37.8%** vs **18.4%**.
+- **Credit history length hardly matters:** **20.3% to 22.7%** across all bands.
+
+### Q6. USA vs UK vs Canada?
+**No real difference.** Canada **21.9%**, UK **21.7%**, USA **21.9%**, with the same average interest rate (11.0%) and about a third of the volume each. The dashboard title says so directly ("country barely matters") rather than inventing a story.
+
+### Q7. Which grades and terms are safer or riskier?
+- **Grades A to C are safe** (**10.0%, 16.3%, 20.7%**).
+- **The cliff is C to D:** D defaults at **59.0%**, E at **64.4%**, F at **70.5%** and G at **98.4%**.
+- The interest rate only rises from 13.5% (C) to 15.4% (D), which does not price in a risk that triples.
+- **Terms barely differ:** 12 months **19.9%** vs 60 months **22.3%**.
+
+### Q8. Can safe and risky groups be identified?
+**Yes, with the PD model.**
+- The safest 10% of borrowers (decile 1) default at **1.4%**, and the riskiest 10% (decile 10) at **83.8%**.
+- Predicted and actual rates match decile by decile (test AUC **0.874**).
+- *(Approval Policy page, "Model check")*
+
+### Early warning signs
+In order of strength:
+1. A loan above **30% of income**.
+2. Debt above **60% of income**.
+3. **Renting**.
+4. A **default on file**.
+5. **Grade D or worse**.
+
+The Borrower Detail drill-through page lists the individual loans behind any segment.
+
+## 4. Recommendations and estimated impact
+
+The impact figures come from the Approval Policy what-if page at a 50% PD cut-off. Move the slider to see other cut-offs.
+
+| # | Recommendation | Estimated impact |
 |---|---|---|
-| Load | Python (`scripts/load_to_sql.py`) | Raw tables in SQL Server `PortfolioDB`, schema `p01` |
-| Clean and model | SQL (`sql/01_staging.sql`, `02_star_schema.sql`) | Staging view with data-quality flags; star schema with `fact_loan` and 3 dimensions |
-| Validate | SQL + Python (`sql/03_validation.sql`, `python/validate_totals.py`) | Row count, default rate, totals: SQL = Power BI = Excel source |
-| Predict | Python (`python/credit_scoring.py`) | Logistic regression probability of default (PD) for every loan, `p01.model_scores` |
-| Report | Power BI, saved as PBIP (`powerbi/`) | 4 menu pages, 1 drill-through page, 1 tooltip page, plus a phone layout |
+| 1 | **Score every application and decline those with a predicted default above about 50%** | Approves 84.6% of applications. Avoids **3,729 defaults** (52.5% of all defaults) and **$45M** of defaulted lending. The approved book defaults at **12.3% instead of 21.8%**. Cost: 1,274 good loans declined (5% of repaid loans) and $59M less volume |
+| 2 | **Re-price or cap grades D to G** | Default triples from C (20.7%) to D (59.0%), but the rate rises by under 2 points. These grades are 15% of loans and over 40% of defaults |
+| 3 | **Cap loan-to-income at about 30%** for renters and grades C and below | Default jumps from 21.3% (20 to 30% of income) to 64.0% (30 to 40%) |
+| 4 | **Treat a prior default as a hard review trigger** | 37.8% default vs 18.4% without one |
+| 5 | **Do not use country, gender or marital status** as lending criteria | Country adds no signal (0.2-point gap). Gender and marital status are a fair-lending risk and were left out of the model |
+| 6 | **Collect dates, repayments and recoveries** | So the bank can measure real losses, vintages and time to default, which this data cannot show |
 
-**Model:** logistic regression, stratified 70/30 split. Test AUC is 0.874 (train 0.869, so it does not over-fit), and the Gini is 0.747. The average PD is 21.87%, against an actual default rate of 21.82%. Gender and marital status are left out for fair lending. Details are in [docs/model_results.md](docs/model_results.md).
+![Approval Policy](docs/images/04_approval_policy.jpg)
 
-**DAX and what-if:**
-- A what-if parameter, `Approval Cut-off`, drives the approval measures: Approval Rate, Default Rate of Approved, Defaults Avoided, Volume Lost and Good Loans Declined.
-- Status measures colour the KPI values and the SVG icons green, amber or red.
-- Context measures give each KPI a comparison ("-9.6 pts vs book 21.8%").
-- A Rate / Loans / Amount toggle uses a disconnected table and a dynamic format string.
-- The walkthrough is in [docs/POWERBI_LEARNING_GUIDE.md](docs/POWERBI_LEARNING_GUIDE.md).
+## 5. Dashboard tour
 
-## Key findings
-1. **Grade is the strongest signal.** Grades A to C default at 10.0% to 20.7%. The cliff is C to D: grade D defaults at 59.0%, rising to 98.4% for G.
-2. **Loan size relative to income matters a lot.** Loans worth under 10% of income default at 11.5%; loans worth 40%+ default at 74.6%.
-3. **Renters default far more:** 31.6%, against 12.6% with a mortgage and 7.5% for owners.
-4. **A prior default doubles the risk:** 37.8% vs 18.4%.
-5. **Loan purpose:** debt consolidation (28.6%), medical (26.7%) and home improvement (26.1%) are riskiest; venture (14.8%) and education (17.2%) are safest.
-6. **Country, employment type, credit history length and loan term barely matter.** Country is 21.7% to 21.9%, and employment type is 21.6% to 22.7%.
-7. **The model separates risk well.** Its safest 10% of borrowers default at 1%, its riskiest 10% at 84%.
+The report has 4 menu pages, a drill-through page, a tooltip page and a phone layout. Only native Power BI visuals are used.
 
-## Recommendations
-1. **Use a PD cut-off of about 50% for new loans.** It approves 84.6% and avoids 52% of defaults. The cost is 1,274 good loans declined (5% of repaid loans).
-2. **Price or cap grades D to G.** That is where default jumps from 21% to 59%+. Ask for a lower loan-to-income or collateral there.
-3. **Cap loan-to-income at around 30%,** where the default rate passes the book average.
-4. **Do not use country, gender or marital status as lending criteria.** Country adds no signal, and the other two are fair-lending risks.
-5. **Collect dates, payments and recoveries,** so the bank can measure real losses and not just defaulted amounts.
+| Page | What it answers | Key features |
+|---|---|---|
+| **Executive Overview** | How big is the problem, and where is it? | 8 KPI tiles, each with a status icon and a "vs book" line. Grade chart with a Rate / Loans / Amount toggle. Intent and home-ownership charts |
+| **Risk Drivers** | What drives default? | 8 small charts: loan-to-income, debt-to-income, prior default, income, employment, credit history, term, country. Bars above the average are red |
+| **Key Influencers** | Which factors matter most? | Native AI visual testing 12 fields; Top segments tab |
+| **Approval Policy** | What if we change the rule? | PD cut-off slider, 5 policy KPIs, model decile chart, grade table, "What changes at this cut-off" tiles |
+| **Borrower Detail** (drill-through) | Which loans are behind a number? | Right-click any bar > Drill through |
+| **Phone layout** | The same report on a phone | Stacked KPIs, full-width charts, menu at the bottom |
 
-## Screenshots
-| Page | Image |
+| | |
 |---|---|
-| Executive Overview | [01_overview.jpg](docs/screenshots_preview/01_overview.jpg) |
-| Risk Drivers | [02_risk_drivers.jpg](docs/screenshots_preview/02_risk_drivers.jpg) |
-| Key Influencers | [03_key_influencers.jpg](docs/screenshots_preview/03_key_influencers.jpg) |
-| Approval Policy | [04_approval_policy.jpg](docs/screenshots_preview/04_approval_policy.jpg) |
-| Borrower Detail (drill-through) | [05_borrower_detail.jpg](docs/screenshots_preview/05_borrower_detail.jpg) |
-| Phone layout | [06_phone_kpis.jpg](docs/screenshots_preview/06_phone_kpis.jpg), [07_phone_menu.jpg](docs/screenshots_preview/07_phone_menu.jpg) |
+| ![Borrower Detail](docs/images/05_borrower_detail.jpg) | ![Phone](docs/images/06_phone_kpis.jpg) |
 
-## Setup and how to run
-Needs Windows with SQL Server (Developer or Express) on `localhost`, ODBC Driver 18, Python 3.11+ and Power BI Desktop.
+## 6. Data model
 
+**Power BI model:** one fact table (`fact_loan`) and three dimensions (borrower, geography, loan product). The model scores table holds the predicted default probability for each loan. There are also two small disconnected tables: the what-if cut-off and the chart toggle. Relationships are one-to-many and filter in a single direction. All 87 measures sit in one `_Measures` table, organised in 9 display folders.
+
+![Power BI model](docs/images/powerbi_model.jpg)
+
+**SQL schema:** the raw table is loaded as text, then `stg_loans` cleans and flags it. Four star schema views are built on top of `stg_loans`.
+
+![SQL schema](docs/images/sql_schema.png)
+
+## 7. Tools and techniques
+
+| Area | What was used |
+|---|---|
+| SQL Server | `TRY_CAST` typing, CTE pipeline (typed > flagged > cleaned), data-quality flags, CASE banding with sort keys, surrogate keys with `DENSE_RANK` / `ROW_NUMBER`, star schema views, reconciliation and orphan-key tests |
+| Python | pandas + SQLAlchemy loader with a load log; scikit-learn logistic regression with stratified split, imputation by grade, one-hot encoding, AUC / Gini, decile calibration; total reconciliation against the Excel file |
+| Power BI | PBIP / PBIR / TMDL source control. DAX: `CALCULATE`, `REMOVEFILTERS`, `SELECTEDVALUE`, `SWITCH`, dynamic format strings, SVG icon measures. What-if parameter, Key Influencers, drill-through, report-page tooltip, slicer-based toggles (no bookmarks), phone layout. Report built from code (`python/build_report.py`) |
+| Documentation | Data audit, SQL query guide, model results, brief coverage, two step-by-step learning guides |
+
+## 8. How it was built (short)
+
+1. **Audit:** profiled every column and found 10 issues. Each issue got a written rule ([data_audit.md](docs/data_audit.md)).
+2. **Load:** loaded the Excel file into SQL Server as text, with a load log.
+3. **Clean:** `stg_loans` types the data, applies the rules, flags issues and adds reporting bands.
+4. **Model:** built a star schema of 1 fact and 3 dimension views.
+5. **Validate:** reconciled rows, default rate and totals across raw, staging, fact, Python and Power BI. All PASS.
+6. **Predict:** trained a logistic regression PD model and wrote a score for every loan back to SQL ([model_results.md](docs/model_results.md)).
+7. **Report:** built the Power BI model, the DAX measures, the what-if parameter and the app-style report with a phone layout.
+8. **Answer:** checked every brief question in SQL and in the report ([brief_coverage.md](docs/brief_coverage.md)).
+
+The full step-by-step write-up, with the reasons behind each decision, is in **[docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md)**.
+
+## 9. Validation
+
+| Check | SQL raw | SQL fact | Python (Excel) | Power BI | Result |
+|---|---|---|---|---|---|
+| Loans | 32,581 | 32,581 | 32,581 | 32,581 | PASS |
+| Default rate | 21.82% | 21.82% | 21.82% | 21.82% | PASS |
+| Total lent | $312,431,300 | $312,431,300 | $312,431,300 | $312.4M | PASS |
+| Defaulted amount | | $77,125,375 | $77,125,375 | $77.1M | PASS |
+| Orphan keys / duplicate keys / cast failures | | 0 | | | PASS |
+
+## 10. Repo structure
+
+```
+data/
+  README.md                source, credit, data dictionary, known issues
+  raw/.../Credit_Risk_Dataset_Onyx_Data_September_25.xlsx
+sql/
+  00_setup.sql             database, schema, load log
+  01_staging.sql           stg_loans: typing, cleaning rules, flags, bands
+  02_star_schema.sql       fact_loan + 3 dimensions
+  03_validation.sql        PASS / FAIL checks
+  04_business_questions.sql  one query per brief question
+python/
+  load_to_sql.py           loads the Excel file into SQL Server
+  credit_scoring.py        PD model, writes p01.model_scores and docs/model_results.md
+  validate_totals.py       reconciles SQL with the Excel file
+  build_semantic_model.py, add_*.py, build_report.py   build the Power BI model and report from code
+  draw_sql_schema.py       draws docs/images/sql_schema.png
+powerbi/
+  p01_credit_risk.pbix     ready-to-open Power BI file
+  p01_credit_risk.pbip     + .Report (PBIR) + .SemanticModel (TMDL): the source
+docs/
+  HOW_IT_WAS_BUILT.md      full methodology
+  SQL_QUERIES.md           every query, what it does, its result
+  data_audit.md  model_results.md  brief_coverage.md
+  LEARNING_GUIDE.md        SQL and Python, step by step
+  POWERBI_LEARNING_GUIDE.md  Power BI, step by step
+  images/                  screenshots, model view, SQL schema
+  source/                  challenge brief
+```
+
+## 11. How to run
+
+**Just view it:** download `powerbi/p01_credit_risk.pbix` and open it in [Power BI Desktop](https://www.microsoft.com/power-bi/desktop) (free, Windows).
+
+**Rebuild everything from the data** (Windows, SQL Server Developer or Express on `localhost`, ODBC Driver 18, Python 3.11+):
 1. `python -m venv .venv` then `.venv\Scripts\pip install -r requirements.txt`
-2. Download the dataset zip from the Onyx Data DataDNA September 2025 challenge (Credit Risk Analytics) into `data/raw/`. It is not included here.
-3. In SSMS run `sql/00_setup.sql` once (creates `PortfolioDB`, schema `p01`, load log).
-4. `.venv\Scripts\python python\load_to_sql.py` loads the raw sheets into `p01`.
-5. Run `sql/01_staging.sql`, `sql/02_star_schema.sql`, then `sql/03_validation.sql` (all checks should PASS).
-6. `.venv\Scripts\python python\credit_scoring.py` writes the PD scores to `p01.model_scores`.
-7. Open `powerbi/p01_credit_risk.pbip` in Power BI Desktop and click Refresh. It connects to `localhost`, `PortfolioDB`.
-8. Optional: `python\build_report.py` rebuilds the report pages from code (close Desktop first).
+2. In SSMS, run `sql/00_setup.sql`.
+3. `.venv\Scripts\python python\load_to_sql.py` loads `data/raw` into schema `p01`.
+4. Run `sql/01_staging.sql`, `sql/02_star_schema.sql`, then `sql/03_validation.sql`. All checks should PASS.
+5. `.venv\Scripts\python python\credit_scoring.py` writes the PD scores.
+6. Open `powerbi/p01_credit_risk.pbip` in Power BI Desktop and click **Refresh**.
+7. Optional: run `sql/04_business_questions.sql` to see every answer in SQL.
 
-## Repo layout
-```
-data/raw/        dataset goes here (not committed)
-sql/             00_setup, staging, star schema, validation
-python/          loader, PD model, validation, report and model build scripts
-powerbi/         PBIP: p01_credit_risk.Report (PBIR) and .SemanticModel (TMDL)
-docs/            data audit, model results, brief coverage, Power BI guide, screenshots
-```
+**Publish to web:** a public "Publish to web" link needs a Power BI work or school account with that feature enabled by the tenant admin. Until then, the `.pbix` in this repo is the shareable version.
+
+## 12. Credits
+
+- Data and brief: **Onyx Data**, DataDNA Dataset Challenge, September 2025.
+- Analysis, SQL, model and report: **Umukoro Fidel**.

@@ -1,17 +1,15 @@
-# Raw dataset stays local (download link in README)
-data/raw/*
-!data/raw/.gitkeep
+# Raw data: the Excel file is committed; the original zip is a duplicate of it
+data/raw/*.zip
 
-# Power BI local cache, user settings and binary file (it embeds the data)
+# Power BI local cache and user settings
 **/.pbi/localSettings.json
 **/.pbi/cache.abf
-*.pbix
 
 # Local backups made while editing the report
 powerbi_backups/
 
-# Third-party challenge documents (not ours to redistribute)
-docs/source/
+# ZoomCharts marketing PDFs from the challenge zip (the brief itself is kept)
+docs/source/*.pdf
 
 # Python
 .venv/
