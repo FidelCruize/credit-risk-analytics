@@ -432,27 +432,6 @@ cultureInfo en-GB
 			        }
 			      ]
 			    },
-			    "table_measures.grade_metric_value": {
-			      "Definition": {
-			        "Binding": {
-			          "ConceptualEntity": "_Measures",
-			          "ConceptualProperty": "Grade Metric Value"
-			        }
-			      },
-			      "State": "Generated",
-			      "Terms": [
-			        {
-			          "Selected metric": {
-			            "State": "Suggested",
-			            "Source": {
-			              "Type": "External",
-			              "Agent": "PowerBI.VisualColumnRename"
-			            },
-			            "Weight": 0.9
-			          }
-			        }
-			      ]
-			    },
 			    "table_measures.approved_volume": {
 			      "Definition": {
 			        "Binding": {

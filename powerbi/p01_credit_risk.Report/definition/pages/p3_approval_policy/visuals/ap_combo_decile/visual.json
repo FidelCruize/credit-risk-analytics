@@ -346,7 +346,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Model check: actual default rate climbs from decile 1 to 10 and tracks predicted PD'"
+                  "Value": "'Q8. Can safe and risky groups be identified? Actual default climbs from decile 1 to 10 with predicted PD'"
                 }
               }
             },
@@ -594,33 +594,6 @@
               "expr": {
                 "Literal": {
                   "Value": "'Combo chart by model risk decile: columns show the actual default rate, the line shows the average predicted probability of default.'"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "visualTooltip": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "type": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Canvas'"
-                }
-              }
-            },
-            "section": {
-              "expr": {
-                "Literal": {
-                  "Value": "'tt_segment_risk'"
                 }
               }
             }

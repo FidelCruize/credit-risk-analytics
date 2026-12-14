@@ -42,12 +42,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Grade Metric Value"
+                  "Property": "Default Rate"
                 }
               },
-              "queryRef": "_Measures.Grade Metric Value",
-              "nativeQueryRef": "Grade Metric Value",
-              "displayName": "Selected metric"
+              "queryRef": "_Measures.Default Rate",
+              "nativeQueryRef": "Default Rate",
+              "displayName": "Default rate"
             }
           ]
         },
@@ -273,13 +273,8 @@
             },
             "text": {
               "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "Grade Chart Title"
+                "Literal": {
+                  "Value": "'Q7. Which loan grades are safer or riskier?'"
                 }
               }
             },
@@ -531,7 +526,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Loan grade is the bank''s own risk rating, A (best) to G (worst). Use the Rate / Loans / Amount buttons to switch what the bar height shows. The colour always shows risk: red bars default above the selected average, blue below. Right-click a bar and choose Drill through to see the borrowers.'"
+                  "Value": "'Q7. Loan grade is the bank''s own risk rating, A (best) to G (worst). Bar height = default rate. Red bars are above the default rate of everything selected, blue bars below. Hover a bar for the number of loans.'"
                 }
               }
             },
@@ -558,34 +553,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Column chart by loan grade A to G. The Rate / Loans / Amount buttons switch the bar height; colour always shows default risk. Right-click a bar to drill through.'"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "visualTooltip": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "type": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Canvas'"
-                }
-              }
-            },
-            "section": {
-              "expr": {
-                "Literal": {
-                  "Value": "'tt_segment_risk'"
+                  "Value": "'Column chart of default rate by loan grade A to G.'"
                 }
               }
             }

@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Which borrower and loan groups default more, or less, than the book.",
+                    "value": "Answers Q1 and which factors matter most: every group vs the book.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "10pt",

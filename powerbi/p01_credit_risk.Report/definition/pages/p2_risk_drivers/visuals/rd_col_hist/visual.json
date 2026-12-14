@@ -274,7 +274,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Credit history length'"
+                  "Value": "'Q5. Do longer credit histories help?'"
                 }
               }
             },
@@ -554,33 +554,6 @@
               "expr": {
                 "Literal": {
                   "Value": "'Chart of default rate by credit history length.'"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "visualTooltip": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "type": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Canvas'"
-                }
-              }
-            },
-            "section": {
-              "expr": {
-                "Literal": {
-                  "Value": "'tt_segment_risk'"
                 }
               }
             }

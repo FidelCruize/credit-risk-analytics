@@ -802,11 +802,11 @@ The method and the drivers are described in [model_results.md](model_results.md)
 
 ## 6. Business questions: `sql/04_business_questions.sql`
 
-**Why:** to answer every question in the brief directly in SQL. Each number here matches the Power BI report, so this file is also an independent check of the DAX measures.
+**Why:** to answer the brief's questions, and only those, directly in SQL, in the brief's order. Each query has its answer in a comment. Each number here matches the Power BI report, so this file is also an independent check of the DAX measures.
 
 **Pattern used in every query:** `AVG(CAST(is_default AS FLOAT)) * 100` gives the default rate, because `is_default` is 1 or 0. Joins always run from `fact_loan` to a dimension on its surrogate key.
 
-### Q0: The book at a glance
+### Baseline: the whole book (every answer is compared with this rate)
 
 ```sql
 SELECT
@@ -827,7 +827,7 @@ FROM p01.fact_loan AS f;
 
 **Answer:** The book: 32,581 loans, 7,108 defaults (21.82%), $312.4M lent, $77.1M of it on loans that defaulted (24.7%).
 
-### Q1: Which types of borrowers are more likely to default? (top 10 segments, min 300 loans)
+### Q1. Which types of borrowers are more likely to default? (top 10 groups, min 300 loans)
 
 ```sql
 SELECT TOP 10
@@ -861,7 +861,7 @@ ORDER BY default_rate_pct DESC;
 
 **Answer:** The riskiest profile is a renter borrowing 30 to 40% of income: about 90% default even in grades A to C. Grade D renters follow at 66 to 70%.
 
-### Q2: Do certain loan purposes carry more risk?
+### Q2. Do certain loan purposes (education, medical, personal, debt consolidation) carry more risk?
 
 ```sql
 SELECT
@@ -887,7 +887,7 @@ ORDER BY default_rate_pct DESC;
 
 **Answer:** Debt consolidation (28.6%), medical (26.7%) and home improvement (26.1%) are above the 21.8% average. Venture (14.8%) and education (17.2%) are the safest.
 
-### Q3a: Loan-to-income vs repayment
+### Q3. How do loan-to-income and debt-to-income ratios relate to repayment? (a) Loan-to-income
 
 ```sql
 SELECT
@@ -911,7 +911,7 @@ ORDER BY MIN(f.loan_to_income_ratio);
 
 **Answer:** Default climbs steeply with loan-to-income: 11.5% under 10% of income, then a jump at 30% (64.0%), reaching 74.6% at 40%+.
 
-### Q3b: Debt-to-income vs repayment (debt fields are simulated in the source)
+### Q3 (b) Debt-to-income (debt fields are simulated in the source)
 
 ```sql
 SELECT
@@ -935,7 +935,7 @@ ORDER BY MIN(f.debt_to_income_ratio);
 
 **Answer:** Debt-to-income shows the same shape: 11.1% under 20%, 33.9% at 40 to 60%, 71.8% at 60 to 80%. The debt fields are simulated in the source, so treat this as indicative.
 
-### Q4a: Home ownership
+### Q4. Does employment type or home ownership make a difference? (a) Home ownership
 
 ```sql
 SELECT
@@ -959,7 +959,7 @@ ORDER BY default_rate_pct DESC;
 
 **Answer:** Renters (31.6%) default about 4 times as often as owners (7.5%), and 2.5 times as often as mortgage holders (12.6%).
 
-### Q4b: Employment type
+### Q4 (b) Employment type
 
 ```sql
 SELECT
@@ -983,7 +983,7 @@ ORDER BY default_rate_pct DESC;
 
 **Answer:** Employment type barely matters: 21.6% (full-time) to 22.7% (unemployed).
 
-### Q5a: Prior default on file
+### Q5. How do past defaults or longer credit histories affect loan outcomes? (a) Past default on file
 
 ```sql
 SELECT
@@ -1005,7 +1005,7 @@ ORDER BY default_rate_pct DESC;
 
 **Answer:** A default on file doubles the risk: 37.8% vs 18.4%.
 
-### Q5b: Credit history length
+### Q5 (b) Credit history length
 
 ```sql
 SELECT
@@ -1029,7 +1029,7 @@ ORDER BY MIN(b.credit_history_years);
 
 **Answer:** Credit history length barely matters: 20.3% to 22.7% across all bands.
 
-### Q6: USA vs UK vs Canada
+### Q6. Are there clear differences between borrowers in the USA, UK, and Canada?
 
 ```sql
 SELECT
@@ -1054,7 +1054,7 @@ ORDER BY g.country;
 
 **Answer:** No real country difference: Canada 21.9%, UK 21.7%, USA 21.9%, with the same average rate (11.0%) and similar volume.
 
-### Q7a: Loan grade
+### Q7. Which loan grades or terms seem safer, and which are riskier? (a) Grade
 
 ```sql
 SELECT
@@ -1082,7 +1082,7 @@ ORDER BY p.loan_grade;
 
 **Answer:** Grades A to C are safe (10.0% to 20.7%). The cliff is C to D (59.0%), and G is 98.4%. The interest rate rises with grade, but not enough to price in that risk.
 
-### Q7b: Loan term
+### Q7 (b) Term
 
 ```sql
 SELECT
@@ -1106,7 +1106,34 @@ ORDER BY p.loan_term_months;
 
 **Answer:** Terms differ only a little: 12 months 19.9%, 60 months 22.3%.
 
-### Q8: Safe vs risky groups: model risk deciles
+### Brief goal: how loan size, income and interest rates affect risk
+
+```sql
+-- (a) Loan size
+SELECT f.loan_amount_band, COUNT(*) AS loans,
+       CAST(AVG(CAST(f.is_default AS FLOAT)) * 100 AS DECIMAL(5,1)) AS default_rate_pct
+FROM p01.fact_loan AS f
+GROUP BY f.loan_amount_band
+ORDER BY MIN(f.loan_amount_band_sort);
+
+-- (b) Income (same shape with JOIN p01.dim_borrower and b.income_band)
+-- (c) Interest rate (same shape with f.int_rate_band)
+```
+
+**Result**
+
+| Loan size | Loans | Default % | | Income | Loans | Default % | | Interest rate | Loans | Default % |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Under 5K | 7,446 | 20.8 | | Under 25K | 2,243 | 54.4 | | Under 8% | 7,770 | 9.4 |
+| 5K-10K | 11,419 | 18.0 | | 25K-50K | 11,061 | 29.1 | | 8-11% | 7,150 | 15.1 |
+| 10K-15K | 7,285 | 20.9 | | 50K-75K | 9,821 | 17.6 | | 11-14% | 8,978 | 19.6 |
+| 15K-20K | 3,275 | 28.2 | | 75K-100K | 4,886 | 10.9 | | 14-17% | 4,724 | 49.3 |
+| 20K+ | 3,156 | 33.7 | | 100K-150K | 3,273 | 9.0 | | 17%+ | 843 | 67.7 |
+| | | | | 150K+ | 1,297 | 8.7 | | Missing | 3,116 | 20.7 |
+
+**Answer:** Interest rate is a strong signal (9.4% under 8% to 67.7% at 17%+), and so is income (54.4% under $25K to 8.7% at $150K+). Loan size matters less: 18.0% at $5K to $10K, 33.7% at $20K+.
+
+### Q8. Can groups of borrowers be identified that look "safe" versus "risky"? (model risk deciles)
 
 ```sql
 SELECT
@@ -1137,7 +1164,7 @@ ORDER BY m.risk_decile;
 
 **Answer:** The model separates risk well: the safest decile defaults at 1.4% and the riskiest at 83.8%. Predicted and actual rates line up in every decile.
 
-### Policy: approve only loans with predicted PD at or below 50% (same rule as the DAX)
+### Brief goal: safer and fairer lending policy (approve only loans with predicted PD at or below 50%, same rule as the DAX)
 
 ```sql
 DECLARE @cutoff FLOAT = 0.50;

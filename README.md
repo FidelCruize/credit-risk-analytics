@@ -2,7 +2,7 @@
 
 **Result:** a 50% predicted-default cut-off approves 84.6% of loans and avoids 3,729 defaults (52% of all defaults). It cuts the approved book's default rate from **21.8% to 12.3%** and still lends $253M of the $312M (81%).
 
-**Built with:** SQL Server (staging + star schema), Python (logistic regression PD model, test AUC 0.874), Power BI (PBIP, 94 DAX measures, what-if parameter, phone layout).
+**Built with:** SQL Server (staging + star schema), Python (logistic regression PD model, test AUC 0.874), Power BI (PBIP, 89 DAX measures, what-if parameter, phone layout).
 
 ### [View the live interactive report](https://app.powerbi.com/view?r=eyJrIjoiYzI5ZjY1NzgtMGVkOS00NmNlLThmNTEtZWRmZTZkYzJmZjY2IiwidCI6ImY0MzFkYTgxLWIyYmQtNGRiNC1iNjk3LTNhOTUzYzA5MDk0NSJ9)
 
@@ -46,7 +46,23 @@ The challenge brief asks:
 7. Which loan grades or terms are safer, and which are riskier?
 8. Can groups of borrowers be identified that look "safe" versus "risky"?
 
-It also asks for early signs of trouble and for suggested lending policy changes.
+It also asks to explore how **loan size, income, interest rates and terms** affect risk, to spot **early signs** of trouble, and to **suggest safer and fairer lending policies**.
+
+The report and the SQL answer these and nothing else. Each visual is titled with the question it answers, and `sql/04_business_questions.sql` has one query per question, in the brief's order, with the answer in a comment.
+
+| Brief question | Power BI page and visual | SQL query |
+|---|---|---|
+| Q1 Which borrowers default more? | Default Drivers: "Q1. Which borrowers default more / less?" | Q1 (top 10 groups) |
+| Q2 Loan purposes | Executive Overview: "Q2. Do loan purposes carry more risk?" | Q2 |
+| Q3 Loan-to-income, debt-to-income | Risk Drivers: two Q3 charts | Q3 (a), (b) |
+| Q4 Employment, home ownership | Executive Overview (home ownership), Risk Drivers (employment) | Q4 (a), (b) |
+| Q5 Past defaults, credit history | Risk Drivers: two Q5 charts | Q5 (a), (b) |
+| Q6 USA, UK, Canada | Risk Drivers: "Q6. USA, UK, Canada" | Q6 |
+| Q7 Grades and terms | Executive Overview (grade), Risk Drivers (term) | Q7 (a), (b) |
+| Q8 Safe vs risky groups | Approval Policy: "Q8. Can safe and risky groups be identified?" | Q8 (model deciles) |
+| Loan size, income, interest rate | Risk Drivers (income), Default Drivers (loan size, interest rate factors) | Brief goal (a), (b), (c) |
+| Factors that matter most | Default Drivers: "Which factors matter most?" table | Q1 + model_results.md |
+| Safer, fairer lending policy | Approval Policy: cut-off slider, KPIs, grade table | Brief goal: policy |
 
 ## 3. Answers from the dashboard
 
@@ -98,6 +114,12 @@ Every number below is from the Power BI report for the whole book, and was check
 - Predicted and actual rates match decile by decile (test AUC **0.874**).
 - *(Approval Policy page, "Model check")*
 
+### Loan size, income and interest rate (brief goal)
+- **Interest rate** is a strong signal: **9.4%** default under 8%, **49.3%** at 14 to 17% and **67.7%** at 17%+.
+- **Income:** **54.4%** under $25K, falling to **8.7%** at $150K+.
+- **Loan size** matters less: **18.0%** for $5K to $10K, rising to **33.7%** at $20K+.
+- *(Risk Drivers page for income; Default Drivers page, factors "Interest rate" and "Loan size")*
+
 ### Early warning signs
 In order of strength:
 1. A loan above **30% of income**.
@@ -105,8 +127,6 @@ In order of strength:
 3. **Renting**.
 4. A **default on file**.
 5. **Grade D or worse**.
-
-The Borrower Detail drill-through page lists the individual loans behind any segment.
 
 ## 4. Recommendations and estimated impact
 
@@ -125,24 +145,21 @@ The impact figures come from the Approval Policy what-if page at a 50% PD cut-of
 
 ## 5. Dashboard tour
 
-The report has 4 menu pages, a drill-through page, a tooltip page and a phone layout. Only native Power BI visuals are used.
+The report has 4 pages, each built around named brief questions, plus a phone layout. Only native Power BI visuals are used, so everything works in Publish to web.
 
-| Page | What it answers | Key features |
+| Page | Brief questions | Key features |
 |---|---|---|
-| **Executive Overview** | How big is the problem, and where is it? | 8 KPI tiles, each with a status icon and a "vs book" line. Grade chart with a Rate / Loans / Amount toggle. Intent and home-ownership charts |
-| **Risk Drivers** | What drives default? | 8 small charts: loan-to-income, debt-to-income, prior default, income, employment, credit history, term, country. Bars above the average are red |
-| **Default Drivers** | Which factors matter most? | 57 groups across 12 factors ranked by lift (group default rate / book rate): red "raises risk" and blue "lowers risk" charts, a factor picker and a table with the PD model's odds ratios. Built with plain DAX so it works in Publish to web |
-| **Approval Policy** | What if we change the rule? | PD cut-off slider, 5 policy KPIs, model decile chart, grade table, "What changes at this cut-off" tiles |
-| **Borrower Detail** (drill-through) | Which loans are behind a number? | Right-click any bar > Drill through |
+| **Executive Overview** | Q2, Q4, Q7 | 6 KPI tiles, each with a status icon and a "vs book" line. Default rate by grade, loan purpose and home ownership |
+| **Risk Drivers** | Q3 to Q7, income | 8 small charts: loan-to-income, debt-to-income, prior default, income, employment, credit history, term, country. Bars above the average are red |
+| **Default Drivers** | Q1, factors that matter most, loan size, interest rate | 68 groups across 14 factors ranked by lift (group default rate / book rate): red "raises risk" and blue "lowers risk" charts, a factor picker and a table with the PD model's odds ratios. Built with plain DAX so it works in Publish to web |
+| **Approval Policy** | Q8, lending policy | PD cut-off slider, 5 policy KPIs, model decile chart, grade table, "What changes at this cut-off" tiles |
 | **Phone layout** | The same report on a phone | Stacked KPIs, full-width charts, menu at the bottom |
 
-| | |
-|---|---|
-| ![Borrower Detail](docs/images/05_borrower_detail.jpg) | ![Phone](docs/images/06_phone_kpis.jpg) |
+![Phone layout](docs/images/06_phone_kpis.jpg)
 
 ## 6. Data model
 
-**Power BI model:** one fact table (`fact_loan`) and three dimensions (borrower, geography, loan product). The model scores table holds the predicted default probability for each loan. There are also three small disconnected tables: the what-if cut-off, the chart toggle and `driver_lift` (the factor and group list behind the Default Drivers page). Relationships are one-to-many and filter in a single direction. All 87 measures sit in one `_Measures` table, organised in 10 display folders.
+**Power BI model:** one fact table (`fact_loan`) and three dimensions (borrower, geography, loan product). The model scores table holds the predicted default probability for each loan. There are also two small disconnected tables: the what-if cut-off and `driver_lift` (the factor and group list behind the Default Drivers page). Relationships are one-to-many and filter in a single direction. All 89 measures sit in one `_Measures` table, organised in 8 display folders.
 
 ![Power BI model](docs/images/powerbi_model.jpg)
 
@@ -156,7 +173,7 @@ The report has 4 menu pages, a drill-through page, a tooltip page and a phone la
 |---|---|
 | SQL Server | `TRY_CAST` typing, CTE pipeline (typed > flagged > cleaned), data-quality flags, CASE banding with sort keys, surrogate keys with `DENSE_RANK` / `ROW_NUMBER`, star schema views, reconciliation and orphan-key tests |
 | Python | pandas + SQLAlchemy loader with a load log; scikit-learn logistic regression with stratified split, imputation by grade, one-hot encoding, AUC / Gini, decile calibration; total reconciliation against the Excel file |
-| Power BI | PBIP / PBIR / TMDL source control. DAX: `CALCULATE`, `REMOVEFILTERS`, `SELECTEDVALUE`, `SWITCH`, dynamic format strings, SVG icon measures. What-if parameter, disconnected driver table with `SWITCH` + `KEEPFILTERS` lift measures, drill-through, report-page tooltip, slicer-based toggles (no bookmarks), phone layout, Publish to web |
+| Power BI | PBIP / PBIR / TMDL source control. DAX: `CALCULATE`, `REMOVEFILTERS`, `SELECTEDVALUE`, `SWITCH`, SVG icon measures. What-if parameter, disconnected driver table with `SWITCH` + `KEEPFILTERS` lift measures, phone layout, Publish to web |
 | Documentation | Data audit, SQL query guide, model results, end-to-end build write-up |
 
 ## 8. How it was built (short)

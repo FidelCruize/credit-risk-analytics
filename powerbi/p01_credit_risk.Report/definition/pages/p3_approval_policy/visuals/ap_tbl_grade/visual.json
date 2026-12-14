@@ -265,7 +265,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Policy impact by grade (right-click a grade to drill through)'"
+                  "Value": "'Policy impact by grade at the chosen cut-off'"
                 }
               }
             },
@@ -485,7 +485,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'One row per loan grade at the chosen cut-off: how many loans, how many approved, the default rate before (all loans) and after (approved only), and defaults avoided. Right-click a grade and Drill through to list its borrowers.'"
+                  "Value": "'One row per loan grade at the chosen cut-off: how many loans, how many approved, the default rate before (all loans) and after (approved only), and defaults avoided.'"
                 }
               }
             },

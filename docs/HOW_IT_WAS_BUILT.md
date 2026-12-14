@@ -158,7 +158,7 @@ Saved as **PBIP**: the report is in PBIR and the model is in TMDL, both plain te
 
 - **Relationships:** each dimension filters `fact_loan` one-to-many, in a single direction. `model_scores` joins one-to-one on loan ID.
 - **Hidden:** the keys and the sort columns. Each band column is sorted by its `*_sort` column.
-- **`_Measures` table:** 87 measures in 9 display folders:
+- **`_Measures` table:** 89 measures in 8 display folders. Anything that answered no brief question (a Rate / Loans / Amount toggle, data-quality measures, a borrower drill-through page and a custom tooltip page) was removed, so every measure serves a question:
 
 | Folder | Examples | Purpose |
 |---|---|---|
@@ -166,11 +166,10 @@ Saved as **PBIP**: the report is in PBIR and the model is in TMDL, both plain te
 | 2 Risk | Defaults, Default Rate, Defaulted Amount, Avg Interest Rate | Risk |
 | 3 Model | Avg PD | Model check against the actual rate |
 | 4 Approval Policy | Approval Rate, Approved Volume, Defaults Avoided, Default Rate of Approved, Good Loans Declined, Volume Lost | The what-if |
-| 5 Data Quality | Flagged loans, % flagged | Trust |
 | 6 Headlines | Dynamic sentences under each page title, chart titles | Story |
 | 7 Icons | Status (good / watch / bad), status colour, SVG icon | Conditional formatting |
 | 8 KPI Context | Book benchmarks and "vs book" lines | Comparison context on every KPI |
-| 9 Toggles | Grade Metric Value, Grade Chart Title | Rate / Loans / Amount switch |
+| 10 Drivers | Driver Loans, Driver Default Rate, Driver Lift | Q1 and "factors that matter most": lift of every group on the Default Drivers page |
 
 **Key DAX patterns**
 - **Default rate:** `DIVIDE([Defaults], [Loan Count])`. `DIVIDE` avoids divide-by-zero errors.
@@ -179,7 +178,7 @@ Saved as **PBIP**: the report is in PBIR and the model is in TMDL, both plain te
   `KEEPFILTERS` keeps the user's slicers active, so the what-if works for any segment.
 - **Benchmark against the whole book:** `CALCULATE([Default Rate], REMOVEFILTERS())` gives the "vs book" lines, for example "+2.1 pts vs book 21.8%".
 - **Status and colour:** a status measure returns 1, 2 or 3. One colour measure drives the value colour, the context line and the SVG icon, so they can never disagree.
-- **Toggle:** a disconnected table `Chart Metric` (Rate, Loans, Amount) and `SWITCH(SELECTEDVALUE(...), "Loans", [Loan Count], "Amount", [Total Loans], [Default Rate])`. A **dynamic format string** shows % or $ to match.
+- **Driver lift:** a disconnected `driver_lift` table lists every factor and group. `SWITCH` on the selected factor applies the matching filter with `KEEPFILTERS`, so `[Driver Default Rate] / [Default Rate]` gives each group's lift against whatever the slicers select.
 
 Every measure has a description in the model (`powerbi/p01_credit_risk.SemanticModel/definition/tables/_Measures.tmdl`), so hovering it in Power BI Desktop explains what it does.
 
@@ -196,10 +195,9 @@ Every measure has a description in the model (`powerbi/p01_credit_risk.SemanticM
 | KPI tiles: name, value, status icon and a "vs book" line | A number alone has no meaning. The comparison tells the user whether it is good or bad |
 | Dynamic headline under each title | The page states its own conclusion ("Grades D to G default at 61.2%...") |
 | A "?" help icon on every visual | It explains what the visual shows, inside the report |
-| Rate / Loans / Amount toggle | One chart answers three questions; a slicer is simpler to keep working than bookmarks |
-| Default Drivers page built from plain DAX, not the Key Influencers AI visual | Key Influencers does not run in Publish to web. A disconnected `driver_lift` table (57 groups across 12 factors) and `SWITCH` + `KEEPFILTERS` measures give the same ranking as lift (group default rate / book rate), respond to the slicers, and add the PD model's odds ratios |
+| Every visual titled with the brief question it answers ("Q7. Which loan grades are safer or riskier?") | The report stays inside the brief, and a reader can find each answer at a glance |
+| Default Drivers page built from plain DAX, not the Key Influencers AI visual | Key Influencers does not run in Publish to web. A disconnected `driver_lift` table (68 groups across 14 factors, including loan size and interest rate) and `SWITCH` + `KEEPFILTERS` measures give the same ranking as lift (group default rate / book rate), respond to the slicers, and add the PD model's odds ratios |
 | Approval Policy: a slider that opens at 50%, with "What changes at this cut-off" tiles | The policy trade-off can be seen in one place |
-| Drill-through to Borrower Detail and a report-page tooltip | From a number to the loans behind it |
 | Phone layout for every page | Managers check numbers on their phones |
 | Native visuals only | No licences needed and no custom-visual risk |
 | Honest titles ("country barely matters") | The report should not invent a story the data does not support |
@@ -210,7 +208,6 @@ The report is saved as a Power BI Project (PBIP): every page and visual is a rea
 |---|---|
 | ![Overview](images/01_executive_overview.jpg) | ![Risk Drivers](images/02_risk_drivers.jpg) |
 | ![Default Drivers](images/03_default_drivers.jpg) | ![Approval Policy](images/04_approval_policy.jpg) |
-| ![Borrower Detail](images/05_borrower_detail.jpg) | ![Phone](images/07_phone_menu.jpg) |
 
 ---
 

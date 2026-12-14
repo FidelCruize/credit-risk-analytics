@@ -290,7 +290,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Lowers default risk'"
+                  "Value": "'Q1. Which borrowers default less?'"
                 }
               }
             },

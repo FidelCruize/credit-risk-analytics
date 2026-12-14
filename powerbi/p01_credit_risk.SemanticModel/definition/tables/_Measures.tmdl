@@ -165,18 +165,6 @@ table _Measures
 		displayFolder: 4 Approval Policy
 		lineageTag: d0e04ad7-2bba-429a-a11b-290910da5f29
 
-	/// Loans with no data quality flag.
-	measure 'Clean Rows' = CALCULATE ( [Loan Count], fact_loan[DQ Flag] = 0 )
-		formatString: #,0
-		displayFolder: 5 Data Quality
-		lineageTag: 369070ca-f2a1-4d52-9ce4-3402fb6b7271
-
-	/// Share of loans with no data quality flag.
-	measure 'Clean Row Share' = DIVIDE ( [Clean Rows], [Loan Count] )
-		formatString: 0.0%
-		displayFolder: 5 Data Quality
-		lineageTag: 78c4043b-34af-494e-8d81-4401653eaedd
-
 	/// Dynamic headline for the Executive Overview page.
 	measure 'Headline Overview' =
 			VAR _rate = [Default Rate]
@@ -212,18 +200,6 @@ table _Measures
 					& " of volume. Approved book default rate: " & FORMAT ( [Default Rate of Approved], "0.0%" ) & "."
 		displayFolder: 6 Headlines
 		lineageTag: 1f308ed4-d2d5-41aa-9fc8-8c7a4c3b84c4
-
-	/// Title for the Borrower Detail drill-through page.
-	measure 'Borrower Title' =
-			IF (
-				HASONEVALUE ( dim_borrower[Client ID] ),
-				"Borrower " & VALUES ( dim_borrower[Client ID] ) & ": PD " & FORMAT ( [Avg PD], "0.0%" )
-					& ", outcome " & IF ( [Defaults] = 1, "Defaulted", "Repaid" ),
-				FORMAT ( [Loan Count], "#,0" ) & " borrowers selected: average PD " & FORMAT ( [Avg PD], "0.0%" )
-					& ", default rate " & FORMAT ( [Default Rate], "0.0%" )
-			)
-		displayFolder: 6 Headlines
-		lineageTag: 12d1dd4e-4b9d-4dc5-bfd7-20f35cd06fcc
 
 	/// Default rate of the whole book (all 32,581 loans), ignoring every filter. The benchmark for the status icons.
 	measure 'Book Default Rate' = CALCULATE ( [Default Rate], REMOVEFILTERS () )
@@ -608,27 +584,6 @@ table _Measures
 		displayFolder: 8 KPI Context
 		lineageTag: d8f34696-39fb-4c8f-9783-5af193277786
 
-	/// Value for the grade chart: default rate, loans or amount, set by the Rate / Loans / Amount toggle.
-	measure 'Grade Metric Value' = SWITCH ( SELECTEDVALUE ( 'Chart Metric'[Chart Metric], "Rate" ), "Loans", [Loan Count], "Amount", [Total Loans], [Default Rate] )
-		displayFolder: 9 Toggles
-		lineageTag: fcb4f61e-770d-44cc-b636-00d4ca62c189
-
-		formatStringDefinition = SWITCH ( SELECTEDVALUE ( 'Chart Metric'[Chart Metric], "Rate" ), "Loans", "#,0", "Amount", "\$#,0", "0.0%" )
-
-	/// Title of the grade chart. Changes with the toggle.
-	measure 'Grade Chart Title' =
-			VAR _abc = CALCULATE ( [Loan Count], dim_loan_product[Loan Grade] IN { "A", "B", "C" } )
-			VAR _abcAmt = CALCULATE ( [Total Loans], dim_loan_product[Loan Grade] IN { "A", "B", "C" } )
-			RETURN
-				SWITCH (
-					SELECTEDVALUE ( 'Chart Metric'[Chart Metric], "Rate" ),
-					"Loans", "Loans by grade: A to C hold " & FORMAT ( DIVIDE ( _abc, [Loan Count] ), "0%" ) & " of loans",
-					"Amount", "Amount by grade: A to C hold " & FORMAT ( DIVIDE ( _abcAmt, [Total Loans] ), "0%" ),
-					"Default rate by loan grade"
-				)
-		displayFolder: 9 Toggles
-		lineageTag: c889dd8e-4066-4c75-b5fb-ab44a1607424
-
 	/// Dynamic headline for the Default Drivers page: riskiest and safest segment by lift.
 	measure 'Headline Default Drivers' =
 			VAR _t =
@@ -651,7 +606,7 @@ table _Measures
 			VAR _mn = MINX ( VALUES ( dim_geography[Country] ), [Default Rate] )
 			VAR _gap = ( _mx - _mn ) * 100
 			RETURN
-				"By country: only a " & FORMAT ( _gap, "0.0" ) & " pt gap"
+				"Q6. USA, UK, Canada: only a " & FORMAT ( _gap, "0.0" ) & " pt gap"
 					& IF ( _gap < 2, ", country barely matters", ", worth a look" )
 		displayFolder: 6 Headlines
 		lineageTag: ae34b877-a0a2-4da3-b4de-870f3ba80b61
@@ -680,6 +635,8 @@ table _Measures
 					_f,
 					"Loan grade", CALCULATE ( [Loan Count], KEEPFILTERS ( dim_loan_product[Loan Grade] = _s ) ),
 					"Loan-to-income", CALCULATE ( [Loan Count], KEEPFILTERS ( fact_loan[LTI Band] = _s ) ),
+					"Interest rate", CALCULATE ( [Loan Count], KEEPFILTERS ( fact_loan[Interest Rate Band] = _s ) ),
+					"Loan size", CALCULATE ( [Loan Count], KEEPFILTERS ( fact_loan[Loan Amount Band] = _s ) ),
 					"Home ownership", CALCULATE ( [Loan Count], KEEPFILTERS ( dim_borrower[Home Ownership] = _s ) ),
 					"Prior default", CALCULATE ( [Loan Count], KEEPFILTERS ( dim_borrower[Prior Default] = _s ) ),
 					"Loan intent", CALCULATE ( [Loan Count], KEEPFILTERS ( dim_loan_product[Loan Intent] = _s ) ),
@@ -704,6 +661,8 @@ table _Measures
 					_f,
 					"Loan grade", CALCULATE ( [Defaults], KEEPFILTERS ( dim_loan_product[Loan Grade] = _s ) ),
 					"Loan-to-income", CALCULATE ( [Defaults], KEEPFILTERS ( fact_loan[LTI Band] = _s ) ),
+					"Interest rate", CALCULATE ( [Defaults], KEEPFILTERS ( fact_loan[Interest Rate Band] = _s ) ),
+					"Loan size", CALCULATE ( [Defaults], KEEPFILTERS ( fact_loan[Loan Amount Band] = _s ) ),
 					"Home ownership", CALCULATE ( [Defaults], KEEPFILTERS ( dim_borrower[Home Ownership] = _s ) ),
 					"Prior default", CALCULATE ( [Defaults], KEEPFILTERS ( dim_borrower[Prior Default] = _s ) ),
 					"Loan intent", CALCULATE ( [Defaults], KEEPFILTERS ( dim_loan_product[Loan Intent] = _s ) ),

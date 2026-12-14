@@ -274,7 +274,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Income band (USD per year)'"
+                  "Value": "'Income: how does it affect risk? (USD per year)'"
                 }
               }
             },
@@ -554,33 +554,6 @@
               "expr": {
                 "Literal": {
                   "Value": "'Chart of default rate by income band (usd per year).'"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "visualTooltip": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "type": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Canvas'"
-                }
-              }
-            },
-            "section": {
-              "expr": {
-                "Literal": {
-                  "Value": "'tt_segment_risk'"
                 }
               }
             }

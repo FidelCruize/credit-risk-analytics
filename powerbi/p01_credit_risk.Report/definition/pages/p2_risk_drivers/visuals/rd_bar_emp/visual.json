@@ -274,7 +274,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Employment type'"
+                  "Value": "'Q4. Does employment type matter?'"
                 }
               }
             },
@@ -554,33 +554,6 @@
               "expr": {
                 "Literal": {
                   "Value": "'Chart of default rate by employment type.'"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "visualTooltip": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "type": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Canvas'"
-                }
-              }
-            },
-            "section": {
-              "expr": {
-                "Literal": {
-                  "Value": "'tt_segment_risk'"
                 }
               }
             }

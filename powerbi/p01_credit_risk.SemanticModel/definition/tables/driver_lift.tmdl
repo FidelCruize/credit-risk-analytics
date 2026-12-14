@@ -59,6 +59,8 @@ table driver_lift
 					UNION (
 					SELECTCOLUMNS ( VALUES ( dim_loan_product[Loan Grade] ), "Factor", "Loan grade", "Factor Sort", 1, "Segment", dim_loan_product[Loan Grade] ),
 					SELECTCOLUMNS ( VALUES ( fact_loan[LTI Band] ), "Factor", "Loan-to-income", "Factor Sort", 2, "Segment", fact_loan[LTI Band] ),
+					SELECTCOLUMNS ( VALUES ( fact_loan[Interest Rate Band] ), "Factor", "Interest rate", "Factor Sort", 13, "Segment", fact_loan[Interest Rate Band] ),
+					SELECTCOLUMNS ( VALUES ( fact_loan[Loan Amount Band] ), "Factor", "Loan size", "Factor Sort", 14, "Segment", fact_loan[Loan Amount Band] ),
 					SELECTCOLUMNS ( VALUES ( dim_borrower[Home Ownership] ), "Factor", "Home ownership", "Factor Sort", 3, "Segment", dim_borrower[Home Ownership] ),
 					SELECTCOLUMNS ( VALUES ( dim_borrower[Prior Default] ), "Factor", "Prior default", "Factor Sort", 4, "Segment", dim_borrower[Prior Default] ),
 					SELECTCOLUMNS ( VALUES ( dim_loan_product[Loan Intent] ), "Factor", "Loan intent", "Factor Sort", 5, "Segment", dim_loan_product[Loan Intent] ),
