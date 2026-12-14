@@ -15,7 +15,7 @@ This document records where the data came from, what is in it, every issue found
 | Zip file | `DataDNA-Dataset-Challenge-Credit-Risk-Analytics-Dataset-September-2025.zip` (8.0 MB) |
 | Data file | `Credit_Risk_Dataset_Onyx_Data_September_25.xlsx` (6.4 MB) |
 | Sheets | `Credit Risk Data` (the loans) and a data dictionary sheet |
-| Other files in the zip | Challenge brief (.docx), READ ME (.txt), two ZoomCharts PDFs. Moved to `docs/source/` because they are documents, not data |
+| Other files in the zip | Challenge brief (.docx), READ ME (.txt), two ZoomCharts PDFs. The brief is kept in `docs/source/`; the others are entry instructions and marketing, so they are left out |
 | Business context | Nova Bank lends personal, medical, education and business loans in the USA, UK and Canada and wants to balance growth against default risk |
 
 ## 2. Size and grain

@@ -1,222 +1,345 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "ki_ki_default",
+  "name": "dd_tbl_drivers",
   "position": {
     "x": 216,
-    "y": 128,
-    "z": 3000,
-    "height": 576,
+    "y": 492,
+    "z": 3300,
+    "height": 212,
     "width": 1048,
-    "tabOrder": 3000
+    "tabOrder": 3300
   },
   "visual": {
-    "visualType": "keyDriversVisual",
+    "visualType": "tableEx",
     "query": {
       "queryState": {
-        "Target": {
+        "Values": {
           "projections": [
             {
               "field": {
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "fact_loan"
+                      "Entity": "driver_lift"
                     }
                   },
-                  "Property": "Loan Outcome"
+                  "Property": "Factor"
                 }
               },
-              "queryRef": "fact_loan.Loan Outcome",
-              "nativeQueryRef": "Loan Outcome",
-              "displayName": "Loan outcome"
-            }
-          ]
-        },
-        "ExplainBy": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "dim_loan_product"
-                    }
-                  },
-                  "Property": "Loan Grade"
-                }
-              },
-              "queryRef": "dim_loan_product.Loan Grade",
-              "nativeQueryRef": "Loan Grade"
+              "queryRef": "driver_lift.Factor",
+              "nativeQueryRef": "Factor"
             },
             {
               "field": {
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "fact_loan"
+                      "Entity": "driver_lift"
                     }
                   },
-                  "Property": "LTI Band"
+                  "Property": "Segment"
                 }
               },
-              "queryRef": "fact_loan.LTI Band",
-              "nativeQueryRef": "LTI Band"
+              "queryRef": "driver_lift.Segment",
+              "nativeQueryRef": "Segment",
+              "displayName": "Group"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Driver Loans"
+                }
+              },
+              "queryRef": "_Measures.Driver Loans",
+              "nativeQueryRef": "Driver Loans",
+              "displayName": "Loans"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Driver Defaults"
+                }
+              },
+              "queryRef": "_Measures.Driver Defaults",
+              "nativeQueryRef": "Driver Defaults",
+              "displayName": "Defaults"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Driver Default Rate"
+                }
+              },
+              "queryRef": "_Measures.Driver Default Rate",
+              "nativeQueryRef": "Driver Default Rate",
+              "displayName": "Default rate"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Driver Lift"
+                }
+              },
+              "queryRef": "_Measures.Driver Lift",
+              "nativeQueryRef": "Driver Lift",
+              "displayName": "Lift vs book"
             },
             {
               "field": {
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "dim_borrower"
+                      "Entity": "driver_lift"
                     }
                   },
-                  "Property": "Home Ownership"
+                  "Property": "Model Odds Ratio"
                 }
               },
-              "queryRef": "dim_borrower.Home Ownership",
-              "nativeQueryRef": "Home Ownership"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "dim_loan_product"
-                    }
-                  },
-                  "Property": "Loan Intent"
-                }
-              },
-              "queryRef": "dim_loan_product.Loan Intent",
-              "nativeQueryRef": "Loan Intent"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "dim_borrower"
-                    }
-                  },
-                  "Property": "Income Band"
-                }
-              },
-              "queryRef": "dim_borrower.Income Band",
-              "nativeQueryRef": "Income Band"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "dim_borrower"
-                    }
-                  },
-                  "Property": "Prior Default"
-                }
-              },
-              "queryRef": "dim_borrower.Prior Default",
-              "nativeQueryRef": "Prior Default"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "dim_borrower"
-                    }
-                  },
-                  "Property": "Employment Type"
-                }
-              },
-              "queryRef": "dim_borrower.Employment Type",
-              "nativeQueryRef": "Employment Type"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "dim_borrower"
-                    }
-                  },
-                  "Property": "Credit History Band"
-                }
-              },
-              "queryRef": "dim_borrower.Credit History Band",
-              "nativeQueryRef": "Credit History Band"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "dim_loan_product"
-                    }
-                  },
-                  "Property": "Loan Term"
-                }
-              },
-              "queryRef": "dim_loan_product.Loan Term",
-              "nativeQueryRef": "Loan Term"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "dim_borrower"
-                    }
-                  },
-                  "Property": "Age Band"
-                }
-              },
-              "queryRef": "dim_borrower.Age Band",
-              "nativeQueryRef": "Age Band"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "fact_loan"
-                    }
-                  },
-                  "Property": "DTI Band"
-                }
-              },
-              "queryRef": "fact_loan.DTI Band",
-              "nativeQueryRef": "DTI Band"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "dim_geography"
-                    }
-                  },
-                  "Property": "Country"
-                }
-              },
-              "queryRef": "dim_geography.Country",
-              "nativeQueryRef": "Country"
+              "queryRef": "driver_lift.Model Odds Ratio",
+              "nativeQueryRef": "Model Odds Ratio",
+              "displayName": "PD model odds ratio"
             }
           ]
         }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "_Measures"
+                  }
+                },
+                "Property": "Driver Lift"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
       }
     },
     "objects": {
-      "keyDrivers": [
+      "columnHeaders": [
         {
           "properties": {
-            "targetValue": {
+            "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "'''Defaulted'''"
+                  "Value": "9D"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "backColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#0B2545'"
+                    }
+                  }
+                }
+              }
+            },
+            "wordWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
                 }
               }
             }
+          }
+        }
+      ],
+      "values": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "grid": [
+        {
+          "properties": {
+            "gridHorizontal": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "rowPadding": {
+              "expr": {
+                "Literal": {
+                  "Value": "3D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "columnWidth": [
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "170D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "driver_lift.Factor"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "190D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "driver_lift.Segment"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "110D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Measures.Driver Loans"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "110D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Measures.Driver Defaults"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "130D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Measures.Driver Default Rate"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "130D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Measures.Driver Lift"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "160D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "driver_lift.Model Odds Ratio"
           }
         }
       ]
@@ -235,7 +358,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'What makes a loan more likely to default? Click a factor on the left for the detail'"
+                  "Value": "'Every group, ranked by lift'"
                 }
               }
             },
@@ -288,6 +411,13 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Odds ratio from the PD model vs the base group (Mortgage, Debt Consolidation)'"
                 }
               }
             }
@@ -455,7 +585,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Power BI''s built-in AI tests 12 borrower and loan fields and ranks which ones most raise the chance of Defaulted. Click a factor on the left to see the detail on the right. The Top segments tab finds the groups with the highest default rate: the risky borrower profiles the brief asks about.'"
+                  "Value": "'Every factor and group with its loans, defaults, default rate and lift versus the selected book. PD model odds ratio comes from the logistic regression (docs/model_results.md): how the odds of default multiply versus the base group, holding the other factors equal. It is blank where the model uses the factor as a number (grade, loan-to-income, income) or not at all.'"
                 }
               }
             },
@@ -482,7 +612,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Key Influencers visual. Analyses Loan outcome and ranks the factors that most increase the chance of Defaulted. Also shows top segments.'"
+                  "Value": "'Table of every factor and group with loans, defaults, default rate, lift and model odds ratio.'"
                 }
               }
             }

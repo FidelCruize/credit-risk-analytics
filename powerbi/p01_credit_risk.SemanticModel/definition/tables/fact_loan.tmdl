@@ -119,7 +119,7 @@ table fact_loan
 
 		annotation SummarizationSetBy = User
 
-	/// Defaulted or Repaid. Text version of Is Default for Key Influencers.
+	/// Defaulted or Repaid. Text version of Is Default, for labels and tooltips.
 	column 'Loan Outcome'
 		dataType: string
 		lineageTag: bbbfe38d-ce02-4940-888a-ddfa4f3e72fa

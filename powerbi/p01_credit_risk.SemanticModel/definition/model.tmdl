@@ -18,6 +18,7 @@ ref table model_scores
 ref table 'Approval Cut-off'
 ref table _Measures
 ref table 'Chart Metric'
+ref table driver_lift
 
 ref cultureInfo en-GB
 

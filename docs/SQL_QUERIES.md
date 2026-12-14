@@ -8,6 +8,7 @@ Every SQL script in this project, in the order it runs. Each section says why th
 |---|---|---|---|---|
 | 0 | `sql/00_setup.sql` | DDL | Creates the database, schema `p01`, and the load log | `PortfolioDB`, `p01`, `meta.load_log` |
 | 1 | `python/load_to_sql.py` | Python | Loads every sheet of the Excel file as text | `p01.raw_..._credit_risk_data` (32,581 rows), `p01.raw_..._data_dictionary` (29 rows) |
+| 1b | `sql/00b_profiling.sql` | Profiling | Counts rows, duplicates, blanks, impossible values and each data issue | The numbers in [data_audit.md](data_audit.md) |
 | 2 | `sql/01_staging.sql` | View | Types, cleans, flags and bands every loan | `p01.stg_loans` |
 | 3 | `sql/02_star_schema.sql` | Views | Builds the star schema | `p01.fact_loan`, `dim_borrower`, `dim_geography`, `dim_loan_product` |
 | 4 | `sql/03_validation.sql` | Checks | Reconciles raw, staging and fact; checks keys and casts | PASS / FAIL table |
@@ -134,6 +135,16 @@ SELECT name FROM sys.schemas WHERE name IN ('p01', 'meta');
 |---|---|---|
 | `p01.raw_credit_risk_dataset_onyx_data_september_25_credit_risk_data` | 32,581 | 29 |
 | `p01.raw_credit_risk_dataset_onyx_data_september_25_data_dictionary` | 29 | 2 |
+
+---
+
+## 1b. Profiling: `sql/00b_profiling.sql`
+
+**Why:** before cleaning anything, every problem is counted, so each cleaning rule is backed by a number.
+
+**What it does:** seven read-only queries on the raw table: row count and unique clients, duplicates ignoring the ID, blanks per column, minimum and maximum, a count of each issue in one CTE query, category values, and the geography check. Each query has its result written in a comment above it.
+
+**Result:** 32,581 unique clients, 0 duplicates, 895 blank employment lengths, 3,116 blank interest rates, ages up to 144, 338 rows where `loan_percent_income` disagrees with amount / income, and 1,421 unemployed borrowers with an employment length. The full list and the rule for each issue are in [data_audit.md](data_audit.md).
 
 ---
 
@@ -766,7 +777,7 @@ FROM p01.stg_loans;
 |---|---|---|---|---|---|---|---|---|
 | 5 | 2 | 895 | 9 | 3,116 | 1,421 | 338 | 5,538 | 27,043 |
 
-Every check passes. The same totals are re-checked in Python against the Excel file (`python/validate_totals.py`) and in Power BI (see [POWERBI_LEARNING_GUIDE.md](POWERBI_LEARNING_GUIDE.md), section 9).
+Every check passes. The same totals are re-checked in Python against the Excel file (`python/validate_totals.py`) and in Power BI (see the Validate stage in [HOW_IT_WAS_BUILT.md](HOW_IT_WAS_BUILT.md)).
 
 ---
 

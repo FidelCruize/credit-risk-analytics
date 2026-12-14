@@ -629,15 +629,19 @@ table _Measures
 		displayFolder: 9 Toggles
 		lineageTag: c889dd8e-4066-4c75-b5fb-ab44a1607424
 
-	/// Dynamic headline for the Key Influencers page.
-	measure 'Headline Influencers' =
-			VAR _hi = CALCULATE ( [Default Rate], dim_loan_product[Loan Grade] IN { "D", "E", "F", "G" } )
-			VAR _lo = CALCULATE ( [Default Rate], dim_loan_product[Loan Grade] IN { "A", "B", "C" } )
-			VAR _rent = CALCULATE ( [Default Rate], dim_borrower[Home Ownership] = "Rent" )
-			VAR _mort = CALCULATE ( [Default Rate], dim_borrower[Home Ownership] = "Mortgage" )
+	/// Dynamic headline for the Default Drivers page: riskiest and safest segment by lift.
+	measure 'Headline Default Drivers' =
+			VAR _t =
+				FILTER (
+					ADDCOLUMNS ( driver_lift, "@lift", [Driver Lift], "@rate", [Driver Default Rate] ),
+					NOT ISBLANK ( [@lift] )
+				)
+			VAR _hi = TOPN ( 1, _t, [@lift], DESC, driver_lift[Driver], ASC )
+			VAR _lo = TOPN ( 1, _t, [@lift], ASC, driver_lift[Driver], ASC )
 			RETURN
-				"Grades D to G default at " & FORMAT ( _hi, "0.0%" ) & " vs " & FORMAT ( _lo, "0.0%" ) & " for A to C. Renters: "
-					& FORMAT ( _rent, "0.0%" ) & " vs " & FORMAT ( _mort, "0.0%" ) & " with a mortgage. Click a factor below."
+				"Riskiest: " & MAXX ( _hi, driver_lift[Driver] ) & " defaults at " & FORMAT ( MAXX ( _hi, [@rate] ), "0.0%" )
+					& " (" & FORMAT ( MAXX ( _hi, [@lift] ), "0.0" ) & "x the book). Safest: " & MAXX ( _lo, driver_lift[Driver] )
+					& " at " & FORMAT ( MAXX ( _lo, [@rate] ), "0.0%" ) & ". Pick a factor below."
 		displayFolder: 6 Headlines
 		lineageTag: ca944d10-4862-4cd1-9550-a6cdf19c2428
 
@@ -666,6 +670,83 @@ table _Measures
 	measure 'Ctx Defaults of Approved' = "Rate " & FORMAT ( [Default Rate of Approved], "0.0%" ) & " in approved book"
 		displayFolder: 8 KPI Context
 		lineageTag: da349c2a-0f58-4c40-8ab1-33b546ba2840
+
+	/// Loans in the driver segment (one row of driver_lift), respecting the page slicers.
+	measure 'Driver Loans' =
+			VAR _f = SELECTEDVALUE ( driver_lift[Factor] )
+			VAR _s = SELECTEDVALUE ( driver_lift[Segment] )
+			RETURN
+				SWITCH (
+					_f,
+					"Loan grade", CALCULATE ( [Loan Count], KEEPFILTERS ( dim_loan_product[Loan Grade] = _s ) ),
+					"Loan-to-income", CALCULATE ( [Loan Count], KEEPFILTERS ( fact_loan[LTI Band] = _s ) ),
+					"Home ownership", CALCULATE ( [Loan Count], KEEPFILTERS ( dim_borrower[Home Ownership] = _s ) ),
+					"Prior default", CALCULATE ( [Loan Count], KEEPFILTERS ( dim_borrower[Prior Default] = _s ) ),
+					"Loan intent", CALCULATE ( [Loan Count], KEEPFILTERS ( dim_loan_product[Loan Intent] = _s ) ),
+					"Income", CALCULATE ( [Loan Count], KEEPFILTERS ( dim_borrower[Income Band] = _s ) ),
+					"Debt-to-income", CALCULATE ( [Loan Count], KEEPFILTERS ( fact_loan[DTI Band] = _s ) ),
+					"Credit history", CALCULATE ( [Loan Count], KEEPFILTERS ( dim_borrower[Credit History Band] = _s ) ),
+					"Employment type", CALCULATE ( [Loan Count], KEEPFILTERS ( dim_borrower[Employment Type] = _s ) ),
+					"Loan term", CALCULATE ( [Loan Count], KEEPFILTERS ( dim_loan_product[Loan Term] = _s ) ),
+					"Age", CALCULATE ( [Loan Count], KEEPFILTERS ( dim_borrower[Age Band] = _s ) ),
+					"Country", CALCULATE ( [Loan Count], KEEPFILTERS ( dim_geography[Country] = _s ) )
+				)
+		formatString: #,0
+		displayFolder: 10 Drivers
+		lineageTag: e190fd2d-aa0e-4ed0-a5be-530930400e18
+
+	/// Defaulted loans in the driver segment.
+	measure 'Driver Defaults' =
+			VAR _f = SELECTEDVALUE ( driver_lift[Factor] )
+			VAR _s = SELECTEDVALUE ( driver_lift[Segment] )
+			RETURN
+				SWITCH (
+					_f,
+					"Loan grade", CALCULATE ( [Defaults], KEEPFILTERS ( dim_loan_product[Loan Grade] = _s ) ),
+					"Loan-to-income", CALCULATE ( [Defaults], KEEPFILTERS ( fact_loan[LTI Band] = _s ) ),
+					"Home ownership", CALCULATE ( [Defaults], KEEPFILTERS ( dim_borrower[Home Ownership] = _s ) ),
+					"Prior default", CALCULATE ( [Defaults], KEEPFILTERS ( dim_borrower[Prior Default] = _s ) ),
+					"Loan intent", CALCULATE ( [Defaults], KEEPFILTERS ( dim_loan_product[Loan Intent] = _s ) ),
+					"Income", CALCULATE ( [Defaults], KEEPFILTERS ( dim_borrower[Income Band] = _s ) ),
+					"Debt-to-income", CALCULATE ( [Defaults], KEEPFILTERS ( fact_loan[DTI Band] = _s ) ),
+					"Credit history", CALCULATE ( [Defaults], KEEPFILTERS ( dim_borrower[Credit History Band] = _s ) ),
+					"Employment type", CALCULATE ( [Defaults], KEEPFILTERS ( dim_borrower[Employment Type] = _s ) ),
+					"Loan term", CALCULATE ( [Defaults], KEEPFILTERS ( dim_loan_product[Loan Term] = _s ) ),
+					"Age", CALCULATE ( [Defaults], KEEPFILTERS ( dim_borrower[Age Band] = _s ) ),
+					"Country", CALCULATE ( [Defaults], KEEPFILTERS ( dim_geography[Country] = _s ) )
+				)
+		formatString: #,0
+		displayFolder: 10 Drivers
+		lineageTag: 8d689a64-e953-4ffc-83a6-cc5e7f37d137
+
+	/// Default rate of the driver segment.
+	measure 'Driver Default Rate' = DIVIDE ( [Driver Defaults], [Driver Loans] )
+		formatString: 0.0%
+		displayFolder: 10 Drivers
+		lineageTag: 238564d3-d08e-404d-ac5c-bce551f246cf
+
+	/// Lift = segment default rate / default rate of everything selected. 2.0 = twice as risky, 0.5 = half. Blank below 30 loans (too few to trust).
+	measure 'Driver Lift' = IF ( [Driver Loans] >= 30, DIVIDE ( [Driver Default Rate], [Default Rate] ) )
+		formatString: 0.00
+		displayFolder: 10 Drivers
+		lineageTag: ee23895b-d760-49e7-a1e2-97ed0f7fe2c6
+
+	/// Lift, only for segments riskier than the selected book (raises default).
+	measure 'Driver Lift Up' = VAR _l = [Driver Lift] RETURN IF ( _l > 1, _l )
+		formatString: 0.00
+		displayFolder: 10 Drivers
+		lineageTag: c45da8cf-aa06-4a2d-9eb0-a9de42324063
+
+	/// Lift, only for segments safer than the selected book (lowers default).
+	measure 'Driver Lift Down' = VAR _l = [Driver Lift] RETURN IF ( NOT ISBLANK ( _l ) && _l < 1, _l )
+		formatString: 0.00
+		displayFolder: 10 Drivers
+		lineageTag: a60976df-b5b3-41c4-8f4a-11a23f889898
+
+	/// Red for riskier than the book, blue for safer.
+	measure 'Driver Lift Color' = IF ( [Driver Lift] > 1, "#C0392B", "#1F6F8B" )
+		displayFolder: 10 Drivers
+		lineageTag: 4da54ccd-52a0-48d0-9dbd-30ca39b0312a
 
 	column Column
 		dataType: string

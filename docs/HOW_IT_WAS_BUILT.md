@@ -7,9 +7,6 @@ This document explains every stage of the project. For each stage it covers what
 | [data_audit.md](data_audit.md) | Every data issue found, its row count and the rule applied |
 | [SQL_QUERIES.md](SQL_QUERIES.md) | Every SQL script, block by block, with its result |
 | [model_results.md](model_results.md) | The PD model: method, drivers, deciles, limits |
-| [brief_coverage.md](brief_coverage.md) | Each brief question mapped to the page and visual that answers it |
-| [LEARNING_GUIDE.md](LEARNING_GUIDE.md) | Step-by-step SQL and Python guide (setup, profiling, staging, star schema) |
-| [POWERBI_LEARNING_GUIDE.md](POWERBI_LEARNING_GUIDE.md) | Step-by-step Power BI guide (model, measures, what-if, pages, design) |
 
 ---
 
@@ -19,7 +16,7 @@ This document explains every stage of the project. For each stage it covers what
 
 **Decisions**
 - The audience is a bank's credit and lending leadership. They need to know **who defaults, why, and what a policy change would do.** A descriptive dashboard alone would not answer the last part, so the plan included a predictive score and a what-if page from the start.
-- Each brief question was written down first, and the work was not "done" until each one had a page, a visual and a number ([brief_coverage.md](brief_coverage.md)).
+- Each brief question was written down first, and the work was not "done" until each one had a page, a visual and a number (the answers are in the [README](../README.md#3-answers-from-the-dashboard)).
 
 **Architecture**
 
@@ -40,7 +37,7 @@ SQL Server  p01.raw_*  -->  p01.stg_loans  -->  fact_loan + 3 dimensions   (view
 
 ## Stage 1. Get and load the data
 
-1. I downloaded the challenge zip into `data/raw/`. The documents in the zip (the brief and the READ ME) were moved to `docs/source/`, because they are not data.
+1. I downloaded the challenge zip into `data/raw/`. The challenge brief from the zip was moved to `docs/source/`, because it is not data.
 2. I created the database with `sql/00_setup.sql`: `PortfolioDB`, schema `p01`, and `meta.load_log`.
 3. `python/load_to_sql.py` reads **every sheet as text** and writes `p01.raw_*` tables. It adds `_source_file` and `_loaded_at`, counts the rows back in SQL, and logs the load.
 
@@ -52,7 +49,7 @@ SQL Server  p01.raw_*  -->  p01.stg_loans  -->  fact_loan + 3 dimensions   (view
 
 ## Stage 2. Audit the data (profiling)
 
-Before any cleaning, I profiled every column in SSMS: row counts, unique IDs, duplicates, blanks, minimum and maximum, distinct values, and cross-field logic. The queries are in [LEARNING_GUIDE.md section 5](LEARNING_GUIDE.md).
+Before any cleaning, I profiled every column in SSMS: row counts, unique IDs, duplicates, blanks, minimum and maximum, distinct values, and cross-field logic. The queries, each with its result, are in [`sql/00b_profiling.sql`](../sql/00b_profiling.sql).
 
 **What I found** (full table in [data_audit.md](data_audit.md))
 
@@ -77,7 +74,7 @@ Before any cleaning, I profiled every column in SSMS: row counts, unique IDs, du
 
 ## Stage 3. Clean and shape: the staging view
 
-`sql/01_staging.sql` creates `p01.stg_loans` as one view with three CTEs. The full code and explanation are in [SQL_QUERIES.md section 2](SQL_QUERIES.md#2-staging-sql01_stagingsql), and line by line in [LEARNING_GUIDE.md section 6](LEARNING_GUIDE.md).
+`sql/01_staging.sql` creates `p01.stg_loans` as one view with three CTEs. The full code and explanation are in [SQL_QUERIES.md section 2](SQL_QUERIES.md#2-staging-sql01_stagingsql).
 
 1. **`typed`:** `TRY_CAST(NULLIF(LTRIM(RTRIM(x)), '') AS type)` for every column. A bad value becomes NULL instead of breaking the query, and validation then proves there were no bad values.
 2. **`flagged`:** one 0/1 flag column per audit rule.
@@ -184,7 +181,7 @@ Saved as **PBIP**: the report is in PBIR and the model is in TMDL, both plain te
 - **Status and colour:** a status measure returns 1, 2 or 3. One colour measure drives the value colour, the context line and the SVG icon, so they can never disagree.
 - **Toggle:** a disconnected table `Chart Metric` (Rate, Loans, Amount) and `SWITCH(SELECTEDVALUE(...), "Loans", [Loan Count], "Amount", [Total Loans], [Default Rate])`. A **dynamic format string** shows % or $ to match.
 
-The full walkthrough of each measure is in [POWERBI_LEARNING_GUIDE.md sections 5 to 7](POWERBI_LEARNING_GUIDE.md).
+Every measure has a description in the model (`powerbi/p01_credit_risk.SemanticModel/definition/tables/_Measures.tmdl`), so hovering it in Power BI Desktop explains what it does.
 
 ---
 
@@ -200,19 +197,19 @@ The full walkthrough of each measure is in [POWERBI_LEARNING_GUIDE.md sections 5
 | Dynamic headline under each title | The page states its own conclusion ("Grades D to G default at 61.2%...") |
 | A "?" help icon on every visual | It explains what the visual shows, inside the report |
 | Rate / Loans / Amount toggle | One chart answers three questions; a slicer is simpler to keep working than bookmarks |
-| Key Influencers on its own full page | The AI visual needs space to be readable |
+| Default Drivers page built from plain DAX, not the Key Influencers AI visual | Key Influencers does not run in Publish to web. A disconnected `driver_lift` table (57 groups across 12 factors) and `SWITCH` + `KEEPFILTERS` measures give the same ranking as lift (group default rate / book rate), respond to the slicers, and add the PD model's odds ratios |
 | Approval Policy: a slider that opens at 50%, with "What changes at this cut-off" tiles | The policy trade-off can be seen in one place |
 | Drill-through to Borrower Detail and a report-page tooltip | From a number to the loans behind it |
 | Phone layout for every page | Managers check numbers on their phones |
 | Native visuals only | No licences needed and no custom-visual risk |
 | Honest titles ("country barely matters") | The report should not invent a story the data does not support |
 
-The report pages are generated by `python/build_report.py`, which writes the PBIR JSON. That makes the layout reproducible: a design change is one code change, rebuilt across every page. The design history and every fix are documented in [POWERBI_LEARNING_GUIDE.md section 8](POWERBI_LEARNING_GUIDE.md).
+The report is saved as a Power BI Project (PBIP): every page and visual is a readable JSON file (PBIR) and the model is TMDL text, so each design change shows up as a reviewable diff in git.
 
 | | |
 |---|---|
 | ![Overview](images/01_executive_overview.jpg) | ![Risk Drivers](images/02_risk_drivers.jpg) |
-| ![Key Influencers](images/03_key_influencers.jpg) | ![Approval Policy](images/04_approval_policy.jpg) |
+| ![Default Drivers](images/03_default_drivers.jpg) | ![Approval Policy](images/04_approval_policy.jpg) |
 | ![Borrower Detail](images/05_borrower_detail.jpg) | ![Phone](images/07_phone_menu.jpg) |
 
 ---
@@ -220,7 +217,7 @@ The report pages are generated by `python/build_report.py`, which writes the PBI
 ## Stage 9. Answer the brief and cross-check
 
 - `sql/04_business_questions.sql` answers every brief question directly in SQL. Every result matches the Power BI report ([SQL_QUERIES.md section 6](SQL_QUERIES.md#6-business-questions-sql04_business_questionssql)).
-- [brief_coverage.md](brief_coverage.md) maps each question to its page, visual and number.
+- The [README](../README.md#3-answers-from-the-dashboard) answers each question with its page and number.
 - The README turns the numbers into answers and recommendations with an estimated impact.
 
 ---

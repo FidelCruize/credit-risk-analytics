@@ -2,7 +2,7 @@
 
 **Result:** a 50% predicted-default cut-off approves 84.6% of loans and avoids 3,729 defaults (52% of all defaults). It cuts the approved book's default rate from **21.8% to 12.3%** and still lends $253M of the $312M (81%).
 
-**Built with:** SQL Server (staging + star schema), Python (logistic regression PD model, test AUC 0.874), Power BI (PBIP, 87 DAX measures, what-if parameter, phone layout).
+**Built with:** SQL Server (staging + star schema), Python (logistic regression PD model, test AUC 0.874), Power BI (PBIP, 94 DAX measures, what-if parameter, phone layout).
 
 ### [View the live interactive report](https://app.powerbi.com/view?r=eyJrIjoiYzI5ZjY1NzgtMGVkOS00NmNlLThmNTEtZWRmZTZkYzJmZjY2IiwidCI6ImY0MzFkYTgxLWIyYmQtNGRiNC1iNjk3LTNhOTUzYzA5MDk0NSJ9)
 
@@ -54,12 +54,12 @@ Every number below is from the Power BI report for the whole book, and was check
 
 ### Q1. Which borrowers default more?
 **Grade, loan size relative to income, and renting.**
-- In the Key Influencers visual, grade G borrowers are **4.61x** more likely to default.
+- On the Default Drivers page, grade G borrowers default **4.5x** as often as the book (98.4%), and owning a home cuts the rate to a third of the book (**0.34x**).
 - Grades D to G default at **61.2%**, against **14.9%** for grades A to C.
 - Renters default at **31.6%**, against **12.6%** for borrowers with a mortgage.
 - The riskiest profile combines these: **a renter borrowing 30 to 40% of their income defaults about 90% of the time, even in grades A to C.**
 
-![Key Influencers](docs/images/03_key_influencers.jpg)
+![Default Drivers](docs/images/03_default_drivers.jpg)
 
 ### Q2. Do loan purposes carry different risk?
 **Yes.**
@@ -131,7 +131,7 @@ The report has 4 menu pages, a drill-through page, a tooltip page and a phone la
 |---|---|---|
 | **Executive Overview** | How big is the problem, and where is it? | 8 KPI tiles, each with a status icon and a "vs book" line. Grade chart with a Rate / Loans / Amount toggle. Intent and home-ownership charts |
 | **Risk Drivers** | What drives default? | 8 small charts: loan-to-income, debt-to-income, prior default, income, employment, credit history, term, country. Bars above the average are red |
-| **Key Influencers** | Which factors matter most? | Native AI visual testing 12 fields; Top segments tab |
+| **Default Drivers** | Which factors matter most? | 57 groups across 12 factors ranked by lift (group default rate / book rate): red "raises risk" and blue "lowers risk" charts, a factor picker and a table with the PD model's odds ratios. Built with plain DAX so it works in Publish to web |
 | **Approval Policy** | What if we change the rule? | PD cut-off slider, 5 policy KPIs, model decile chart, grade table, "What changes at this cut-off" tiles |
 | **Borrower Detail** (drill-through) | Which loans are behind a number? | Right-click any bar > Drill through |
 | **Phone layout** | The same report on a phone | Stacked KPIs, full-width charts, menu at the bottom |
@@ -142,7 +142,7 @@ The report has 4 menu pages, a drill-through page, a tooltip page and a phone la
 
 ## 6. Data model
 
-**Power BI model:** one fact table (`fact_loan`) and three dimensions (borrower, geography, loan product). The model scores table holds the predicted default probability for each loan. There are also two small disconnected tables: the what-if cut-off and the chart toggle. Relationships are one-to-many and filter in a single direction. All 87 measures sit in one `_Measures` table, organised in 9 display folders.
+**Power BI model:** one fact table (`fact_loan`) and three dimensions (borrower, geography, loan product). The model scores table holds the predicted default probability for each loan. There are also three small disconnected tables: the what-if cut-off, the chart toggle and `driver_lift` (the factor and group list behind the Default Drivers page). Relationships are one-to-many and filter in a single direction. All 87 measures sit in one `_Measures` table, organised in 10 display folders.
 
 ![Power BI model](docs/images/powerbi_model.jpg)
 
@@ -156,8 +156,8 @@ The report has 4 menu pages, a drill-through page, a tooltip page and a phone la
 |---|---|
 | SQL Server | `TRY_CAST` typing, CTE pipeline (typed > flagged > cleaned), data-quality flags, CASE banding with sort keys, surrogate keys with `DENSE_RANK` / `ROW_NUMBER`, star schema views, reconciliation and orphan-key tests |
 | Python | pandas + SQLAlchemy loader with a load log; scikit-learn logistic regression with stratified split, imputation by grade, one-hot encoding, AUC / Gini, decile calibration; total reconciliation against the Excel file |
-| Power BI | PBIP / PBIR / TMDL source control. DAX: `CALCULATE`, `REMOVEFILTERS`, `SELECTEDVALUE`, `SWITCH`, dynamic format strings, SVG icon measures. What-if parameter, Key Influencers, drill-through, report-page tooltip, slicer-based toggles (no bookmarks), phone layout. Report built from code (`python/build_report.py`) |
-| Documentation | Data audit, SQL query guide, model results, brief coverage, two step-by-step learning guides |
+| Power BI | PBIP / PBIR / TMDL source control. DAX: `CALCULATE`, `REMOVEFILTERS`, `SELECTEDVALUE`, `SWITCH`, dynamic format strings, SVG icon measures. What-if parameter, disconnected driver table with `SWITCH` + `KEEPFILTERS` lift measures, drill-through, report-page tooltip, slicer-based toggles (no bookmarks), phone layout, Publish to web |
+| Documentation | Data audit, SQL query guide, model results, end-to-end build write-up |
 
 ## 8. How it was built (short)
 
@@ -168,7 +168,7 @@ The report has 4 menu pages, a drill-through page, a tooltip page and a phone la
 5. **Validate:** reconciled rows, default rate and totals across raw, staging, fact, Python and Power BI. All PASS.
 6. **Predict:** trained a logistic regression PD model and wrote a score for every loan back to SQL ([model_results.md](docs/model_results.md)).
 7. **Report:** built the Power BI model, the DAX measures, the what-if parameter and the app-style report with a phone layout.
-8. **Answer:** checked every brief question in SQL and in the report ([brief_coverage.md](docs/brief_coverage.md)).
+8. **Answer:** checked every brief question in SQL ([04_business_questions.sql](sql/04_business_questions.sql)) and in the report (section 3 above).
 
 The full step-by-step write-up, with the reasons behind each decision, is in **[docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md)**.
 
@@ -190,6 +190,7 @@ data/
   raw/.../Credit_Risk_Dataset_Onyx_Data_September_25.xlsx
 sql/
   00_setup.sql             database, schema, load log
+  00b_profiling.sql        finds and counts every data issue
   01_staging.sql           stg_loans: typing, cleaning rules, flags, bands
   02_star_schema.sql       fact_loan + 3 dimensions
   03_validation.sql        PASS / FAIL checks
@@ -198,17 +199,14 @@ python/
   load_to_sql.py           loads the Excel file into SQL Server
   credit_scoring.py        PD model, writes p01.model_scores and docs/model_results.md
   validate_totals.py       reconciles SQL with the Excel file
-  build_semantic_model.py, add_*.py, build_report.py   build the Power BI model and report from code
-  draw_sql_schema.py       draws docs/images/sql_schema.png
 powerbi/
   p01_credit_risk.pbix     ready-to-open Power BI file
   p01_credit_risk.pbip     + .Report (PBIR) + .SemanticModel (TMDL): the source
 docs/
   HOW_IT_WAS_BUILT.md      full methodology
   SQL_QUERIES.md           every query, what it does, its result
-  data_audit.md  model_results.md  brief_coverage.md
-  LEARNING_GUIDE.md        SQL and Python, step by step
-  POWERBI_LEARNING_GUIDE.md  Power BI, step by step
+  data_audit.md            the 10 data issues and the rule for each
+  model_results.md         PD model metrics, drivers and deciles
   images/                  screenshots, model view, SQL schema
   source/                  challenge brief
 ```
@@ -221,7 +219,7 @@ docs/
 1. `python -m venv .venv` then `.venv\Scripts\pip install -r requirements.txt`
 2. In SSMS, run `sql/00_setup.sql`.
 3. `.venv\Scripts\python python\load_to_sql.py` loads `data/raw` into schema `p01`.
-4. Run `sql/01_staging.sql`, `sql/02_star_schema.sql`, then `sql/03_validation.sql`. All checks should PASS.
+4. Optional: run `sql/00b_profiling.sql` to see the data issues. Then run `sql/01_staging.sql`, `sql/02_star_schema.sql`, then `sql/03_validation.sql`. All checks should PASS.
 5. `.venv\Scripts\python python\credit_scoring.py` writes the PD scores.
 6. Open `powerbi/p01_credit_risk.pbip` in Power BI Desktop and click **Refresh**.
 7. Optional: run `sql/04_business_questions.sql` to see every answer in SQL.

@@ -98,6 +98,32 @@
             "width": 234
           },
           "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1380.8216546867068,
+            "y": 431.07679457245172
+          },
+          "nodeIndex": "Chart Metric",
+          "nodeLineageTag": "cd8cd321-caa5-4a71-8260-840451b4dcb4",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1664.8216546867068,
+            "y": 395.07679457245172
+          },
+          "nodeIndex": "driver_lift",
+          "nodeLineageTag": "390caf77-6e62-4467-a3e5-0ae7e437da26",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
         }
       ],
       "name": "All tables",

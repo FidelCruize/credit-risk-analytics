@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Key Influencers",
+                    "value": "Default Drivers",
                     "textStyle": {
                       "fontFamily": "Segoe UI Semibold",
                       "fontSize": "20pt",
@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Power BI's built-in AI ranks what raises the chance of default.",
+                    "value": "Which borrower and loan groups default more, or less, than the book.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "10pt",
@@ -153,7 +153,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Page title: Key Influencers'"
+                  "Value": "'Page title: Default Drivers'"
                 }
               }
             }

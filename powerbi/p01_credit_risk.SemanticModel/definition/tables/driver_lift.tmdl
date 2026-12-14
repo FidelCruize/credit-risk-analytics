@@ -1,0 +1,83 @@
+/// Disconnected driver table for the Default Drivers page: one row per factor and segment.
+/// Built from the dimension values, so it follows the data. Measures in folder 10 Drivers do the maths.
+/// Replaces the Key Influencers AI visual, which Publish to web does not support.
+table driver_lift
+	lineageTag: 390caf77-6e62-4467-a3e5-0ae7e437da26
+
+	/// Borrower or loan field tested (Loan grade, Home ownership, ...).
+	column Factor
+		dataType: string
+		lineageTag: d04eb461-c935-4b8b-af3f-61784e75b85a
+		summarizeBy: none
+		sourceColumn: [Factor]
+		sortByColumn: 'Factor Sort'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Factor Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: fed61ec4-0456-4edc-9c5c-476fa8ec6181
+		summarizeBy: none
+		sourceColumn: [Factor Sort]
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Value of the factor, e.g. grade G or Rent.
+	column Segment
+		dataType: string
+		lineageTag: c9596744-0f5b-4a18-a85c-83ec7f21ccdf
+		summarizeBy: none
+		sourceColumn: [Segment]
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Factor and segment in one label, e.g. "Loan grade: G".
+	column Driver
+		dataType: string
+		lineageTag: c8e6a725-0cc6-4f3a-b1d5-53a35bcc604c
+		summarizeBy: none
+		sourceColumn: [Driver]
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Odds ratio from the logistic regression PD model (docs/model_results.md), versus the base category. Blank where the factor is numeric in the model or not used.
+	column 'Model Odds Ratio'
+		dataType: double
+		formatString: 0.00
+		lineageTag: 5d9783c1-138c-41bc-85e0-4ecf9f2f39a9
+		summarizeBy: none
+		sourceColumn: [Model Odds Ratio]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition driver_lift = calculated
+		mode: import
+		source =
+				VAR _u =
+					UNION (
+					SELECTCOLUMNS ( VALUES ( dim_loan_product[Loan Grade] ), "Factor", "Loan grade", "Factor Sort", 1, "Segment", dim_loan_product[Loan Grade] ),
+					SELECTCOLUMNS ( VALUES ( fact_loan[LTI Band] ), "Factor", "Loan-to-income", "Factor Sort", 2, "Segment", fact_loan[LTI Band] ),
+					SELECTCOLUMNS ( VALUES ( dim_borrower[Home Ownership] ), "Factor", "Home ownership", "Factor Sort", 3, "Segment", dim_borrower[Home Ownership] ),
+					SELECTCOLUMNS ( VALUES ( dim_borrower[Prior Default] ), "Factor", "Prior default", "Factor Sort", 4, "Segment", dim_borrower[Prior Default] ),
+					SELECTCOLUMNS ( VALUES ( dim_loan_product[Loan Intent] ), "Factor", "Loan intent", "Factor Sort", 5, "Segment", dim_loan_product[Loan Intent] ),
+					SELECTCOLUMNS ( VALUES ( dim_borrower[Income Band] ), "Factor", "Income", "Factor Sort", 6, "Segment", dim_borrower[Income Band] ),
+					SELECTCOLUMNS ( VALUES ( fact_loan[DTI Band] ), "Factor", "Debt-to-income", "Factor Sort", 7, "Segment", fact_loan[DTI Band] ),
+					SELECTCOLUMNS ( VALUES ( dim_borrower[Credit History Band] ), "Factor", "Credit history", "Factor Sort", 8, "Segment", dim_borrower[Credit History Band] ),
+					SELECTCOLUMNS ( VALUES ( dim_borrower[Employment Type] ), "Factor", "Employment type", "Factor Sort", 9, "Segment", dim_borrower[Employment Type] ),
+					SELECTCOLUMNS ( VALUES ( dim_loan_product[Loan Term] ), "Factor", "Loan term", "Factor Sort", 10, "Segment", dim_loan_product[Loan Term] ),
+					SELECTCOLUMNS ( VALUES ( dim_borrower[Age Band] ), "Factor", "Age", "Factor Sort", 11, "Segment", dim_borrower[Age Band] ),
+					SELECTCOLUMNS ( VALUES ( dim_geography[Country] ), "Factor", "Country", "Factor Sort", 12, "Segment", dim_geography[Country] )
+					)
+				RETURN
+					ADDCOLUMNS (
+						_u,
+						"Driver", [Factor] & ": " & [Segment],
+						"Model Odds Ratio", SWITCH ( [Factor] & "|" & [Segment],
+						"Home ownership|Mortgage", 1, "Home ownership|Own", 0.19, "Home ownership|Rent", 2.08, "Home ownership|Other", 1.75,
+						"Loan intent|Debt Consolidation", 1, "Loan intent|Education", 0.44, "Loan intent|Home Improvement", 1.15,
+						"Loan intent|Medical", 0.82, "Loan intent|Personal", 0.57, "Loan intent|Venture", 0.36,
+						BLANK () )
+					)
+
